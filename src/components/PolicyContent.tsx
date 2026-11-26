@@ -15,6 +15,7 @@ export const OperatorDisclosure: FC<{ compact?: boolean }> = ({ compact = false 
     {!compact && POLICY_OPERATOR.representativeName && <p>대표자 {POLICY_OPERATOR.representativeName}</p>}
     {!compact && <p>{POLICY_OPERATOR.businessAddress ? `사업장 주소 ${POLICY_OPERATOR.businessAddress}` : '사업장 주소는 판매 개시 전 확인 예정'}</p>}
     {!compact && <p>{POLICY_OPERATOR.salesRegistrationNumber ? `통신판매업 신고번호 ${POLICY_OPERATOR.salesRegistrationNumber}` : POLICY_OPERATOR.salesRegistrationStatus}</p>}
+    {!compact && POLICY_OPERATOR.customerPhone && <p>고객센터 <a className="text-cyan-300 underline underline-offset-4" href={`tel:${POLICY_OPERATOR.customerPhone}`}>{POLICY_OPERATOR.customerPhone}</a></p>}
     {POLICY_OPERATOR.privacyOfficer && <p>개인정보 보호책임자 {POLICY_OPERATOR.privacyOfficer}</p>}
     <p>운영·개인정보 문의 <a className="break-all text-cyan-300 underline underline-offset-4" href={`mailto:${POLICY_OPERATOR.email}`}>{POLICY_OPERATOR.email}</a></p>
   </div>

@@ -17,10 +17,11 @@ export const POLICY_OPERATOR = {
   businessNumber: '412-27-01683',
   email: 'eieil00@naver.com',
   representativeName: '장경아',
-  businessAddress: undefined as string | undefined,
+  businessAddress: '경기도 하남시 감일백제로 165, 101동 710호(감이동, 하남감일 제일풍경채)' as string | undefined,
+  customerPhone: '010-2221-0106',
   salesRegistrationNumber: undefined as string | undefined,
-  salesRegistrationStatus: '통신판매업 미신고 · 판매 개시 전 신고 대상 여부 확인',
-  privacyOfficer: '',
+  salesRegistrationStatus: '통신판매업 신고번호 신고 진행 중',
+  privacyOfficer: '장경아 (대표)',
 };
 
 export type PolicySection = {
@@ -52,6 +53,9 @@ export const POLICY_SECTIONS: Record<PolicyKind, readonly PolicySection[]> = {
     {
       title: '3. 구매·추첨·보관과 배송',
       paragraphs: [
+        '오시쿠지의 쿠지는 미당첨(꽝)이 없는 상품입니다. 구매한 티켓 1장마다 해당 판에 안내된 등급(A상 등) 중 하나의 실물 상품이 반드시 지급되며, 판마다 정해진 등급별 수량 안에서만 결과가 정해집니다.',
+        '각 판의 등급별 최초 수량·현재 잔여 수량과 그에 따른 현재 확률은 상품 상세 화면에 실시간으로 공개됩니다. 라스트상이 있는 판은 마지막 일반 티켓을 구매한 고객에게 라스트상이 추가로 지급되며, 그 규칙도 상품 화면에 공개합니다.',
+        '당첨된 상품은 실물 택배 배송으로만 받을 수 있습니다. 당첨 상품이나 포인트를 현금으로 바꾸거나 다른 이용자에게 되파는 기능은 제공하지 않으며, 이를 목적으로 한 거래를 허용하지 않습니다.',
         '구매 전 실제 판매 중인지, 티켓 가격, 일반 티켓 잔여 수량, 경품 구성과 배송 조건을 확인해 주세요. 준비 중 상품은 판매 가능 상태로 안내하지 않습니다.',
         '쿠지는 안내된 경품 구성에 따라 결과가 정해지는 상품입니다. 특정 경품의 당첨을 보장하지 않으며 표시된 잔여 수량은 다른 구매로 바뀔 수 있습니다. 라스트상은 일반 유상 티켓 수량·결제금액에 포함하지 않고 마지막 일반 티켓 구매자에게 추가 지급하는 조건을 따릅니다.',
         '당첨 결과와 거래 내역은 계정에서 확인할 수 있습니다. 배송 신청에 필요한 수령인·연락처·주소를 정확하게 입력해 주세요. 상품 판매자는 해당 주문의 배송에 필요한 정보를 받아 배송을 처리합니다. 배송비·묶음배송 조건은 해당 판매자의 거래 조건을 따릅니다.',
