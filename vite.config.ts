@@ -3,6 +3,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import path from 'path';
+import { staticPages } from './scripts/staticPages';
 
 function figmaAssetResolver() {
   return {
@@ -17,7 +18,7 @@ function figmaAssetResolver() {
 }
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), figmaAssetResolver()],
+  plugins: [react(), tailwindcss(), figmaAssetResolver(), staticPages()],
   resolve: {
     extensions: ['.js', '.jsx', '.ts', '.tsx', '.json'],
     alias: {
