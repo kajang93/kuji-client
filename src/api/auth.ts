@@ -188,13 +188,6 @@ export const findId = async (phoneNumber: string, verificationCode: string, type
 };
 
 /**
- * 비밀번호 재설정
- */
-export const resetPassword = async (email: string, phoneNumber: string): Promise<void> => {
-  await axiosInstance.post(`${API_BASE_URL}/reset-password`, { email, phoneNumber });
-};
-
-/**
  * 사업자 프로필 조회
  */
 export const fetchBusinessProfile = async (): Promise<any> => {
