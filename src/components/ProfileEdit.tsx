@@ -44,6 +44,8 @@ export default function ProfileEdit({ user, onBack, onSave }: ProfileEditProps) 
   const [confirmPassword, setConfirmPassword] = useState('');
   const [isChangingPw, setIsChangingPw] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  // 서버가 알려준 로그인 방식으로 판단한다 (일반 회원도 이메일 가입이면 비밀번호를 바꿀 수 있어야 한다).
+  const [canChangePassword, setCanChangePassword] = useState(user.type !== 'social');
 
   useEffect(() => {
     const loadProfile = async () => {
@@ -56,6 +58,7 @@ export default function ProfileEdit({ user, onBack, onSave }: ProfileEditProps) 
         setAddressDetail(data.addressDetail || user.addressDetail || '');
         setBirthdate(data.birthDate || user.birthdate || '');
         setProfileImage(data.profileImageUrl || user.profileImageUrl || null);
+        if (typeof data.passwordLogin === 'boolean') setCanChangePassword(data.passwordLogin);
       } catch (error) {
         console.error("Failed to load profile from DB", error);
       } finally {
@@ -359,8 +362,8 @@ export default function ProfileEdit({ user, onBack, onSave }: ProfileEditProps) 
             />
           </div>
 
-          {/* Password Change Section (only for non-social) */}
-          {user.type !== 'social' && (
+          {/* 비밀번호 변경: 이메일·비밀번호로 로그인하는 계정만 (간편 로그인 계정 제외) */}
+          {canChangePassword && (
             <div className="bg-white/10 backdrop-blur-sm rounded-xl p-4 border border-white/20">
               <div 
                 className="flex items-center justify-between cursor-pointer"

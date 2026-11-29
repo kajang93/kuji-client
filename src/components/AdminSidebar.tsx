@@ -1,5 +1,5 @@
 import { motion } from './motion';
-import { X, Home, Bell, Calendar, MessageSquare, Users, LogOut, Shield, ImageIcon, TrendingUp } from './icons';
+import { X, Home, Bell, Calendar, MessageSquare, Users, LogOut, Shield, ImageIcon, TrendingUp, User } from './icons';
 import { APP_DISPLAY_VERSION } from '../constants/appInfo';
 import { SidebarServiceInfo } from './PolicyContent';
 
@@ -100,6 +100,18 @@ export default function AdminSidebar({ isOpen, onClose, onNavigate, onLogout, us
 
         {/* Bottom Actions */}
         <div className="p-4 space-y-2">
+          <button
+            onClick={() => {
+              onNavigate('profileEdit');
+              onClose();
+            }}
+            className="w-full flex items-center gap-3 p-3 text-white hover:bg-white/10 rounded-xl transition-colors"
+          >
+            <div className="p-2 bg-white/10 rounded-lg">
+              <User className="w-5 h-5" />
+            </div>
+            <span>내 계정 · 비밀번호 변경</span>
+          </button>
           <button
             onClick={() => {
               onNavigate('main');

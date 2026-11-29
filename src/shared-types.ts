@@ -234,6 +234,7 @@ export interface MemberProfileResponse {
   address?: string;
   addressDetail?: string;
   createdAt?: string;
+  passwordLogin?: boolean; // 이메일·비밀번호 로그인 계정이면 true
 }
 
 export type PostCategory = "FREE" | "WINNING" | "QNA" | "NOTICE";
