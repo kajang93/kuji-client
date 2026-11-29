@@ -7,6 +7,7 @@ import { Users, MessageSquare, Bell, Calendar, Settings as SettingsIcon, BarChar
 import { fetchAdminSummary, fetchAdminDailySales, AdminSummary, DailySales } from '../api/statistics';
 import { fetchAllInquiries, answerInquiry } from '../api/admin';
 import { Inquiry } from '../shared-types';
+import OverflowMarquee from './OverflowMarquee';
 
 type AdminDashboardProps = {
   onNavigate: (screen: 'noticeManagement' | 'eventManagement' | 'inquiryManagement' | 'users' | 'statistics' | 'mainBanner' | 'userManagement' | 'settlements' | 'signupFunnel') => void;
@@ -181,36 +182,36 @@ export default function AdminDashboard({ onNavigate }: AdminDashboardProps) {
 
   return (
     <div className="min-h-full bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900 pb-6">
-      <div className="max-w-6xl mx-auto p-6">
+      <div className="max-w-6xl mx-auto p-4">
         {/* Header */}
-        <div className="mb-8">
-          <h1 className="text-white text-3xl mb-2">관리자 대시보드</h1>
+        <div className="mb-6 pr-14">
+          <h1 className="text-white text-2xl mb-2 break-keep">관리자 대시보드</h1>
           <p className="text-white/70">앱 운영 관리 및 모니터링</p>
         </div>
 
         {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+        <div className="grid grid-cols-2 gap-3 mb-6">
           {stats.map((stat, index) => (
             <motion.div
               key={stat.label}
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: index * 0.1 }}
-              className={`bg-gradient-to-br ${stat.color} rounded-2xl p-6 shadow-lg`}
+              className={`min-w-0 bg-gradient-to-br ${stat.color} rounded-2xl p-3 shadow-lg`}
             >
-              <div className="flex items-center justify-between mb-3">
-                <stat.icon className="w-8 h-8 text-white" />
-                <div className="text-white text-3xl" style={{ fontWeight: 700 }}>
-                  {stat.value}
-                </div>
+              <div className="flex items-center gap-1.5 mb-3">
+                <stat.icon className="w-4 h-4 shrink-0 text-white" />
+                <div className="text-white/90 text-xs leading-5 break-keep">{stat.label}</div>
               </div>
-              <div className="text-white/90 text-sm">{stat.label}</div>
+              <OverflowMarquee className="text-white text-2xl font-bold tabular-nums leading-9" label={`${stat.label} 전체 수치`}>
+                {stat.value}
+              </OverflowMarquee>
             </motion.div>
           ))}
         </div>
 
         {/* Menu Items */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-3">
           {menuItems.map((item, index) => (
             <motion.button
               key={item.id}
@@ -218,15 +219,15 @@ export default function AdminDashboard({ onNavigate }: AdminDashboardProps) {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.4 + index * 0.1 }}
               onClick={() => onNavigate(item.id)}
-              className="bg-white/10 backdrop-blur-sm rounded-2xl p-6 border border-white/20 hover:bg-white/20 transition-all text-left group"
+              className="min-w-0 bg-white/10 backdrop-blur-sm rounded-2xl p-4 border border-white/20 hover:bg-white/20 transition-all text-left group"
             >
-              <div className="flex items-start gap-4">
-                <div className={`p-3 bg-gradient-to-br ${item.color} rounded-xl group-hover:scale-110 transition-transform`}>
-                  <item.icon className="w-6 h-6 text-white" />
+              <div className="flex items-center gap-3">
+                <div className={`shrink-0 p-2.5 bg-gradient-to-br ${item.color} rounded-xl group-hover:scale-110 transition-transform`}>
+                  <item.icon className="w-5 h-5 text-white" />
                 </div>
-                <div className="flex-1">
-                  <h3 className="text-white text-lg mb-1">{item.label}</h3>
-                  <p className="text-white/60 text-sm">{item.description}</p>
+                <div className="min-w-0 flex-1">
+                  <h3 className="text-white text-base mb-1 break-keep">{item.label}</h3>
+                  <p className="text-white/60 text-sm break-keep">{item.description}</p>
                 </div>
               </div>
             </motion.button>

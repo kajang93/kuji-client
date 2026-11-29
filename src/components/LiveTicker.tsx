@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from './motion';
+import { Pause, Play } from 'lucide-react';
+import OverflowMarquee from './OverflowMarquee';
 import { Zap } from './icons';
 import { fetchRecentDrawHistory } from '../api/kuji';
 import { BASE_URL } from '../api/axiosInstance';
@@ -16,7 +17,7 @@ interface RecentDraw {
 
 export default function LiveTicker() {
   const [winnings, setWinnings] = useState<RecentDraw[]>([]);
-  const [currentIndex, setCurrentIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
 
   useEffect(() => {
     // 초기 로드
@@ -39,8 +40,6 @@ export default function LiveTicker() {
               const newWinnings = [newDraw, ...prev].slice(0, 20); // 최대 20개 유지
               return newWinnings;
             });
-            // 새 당첨 내역이 들어오면 즉시 화면에 표시
-            setCurrentIndex(0);
           }
         });
       },
@@ -56,15 +55,6 @@ export default function LiveTicker() {
     };
   }, []);
 
-  useEffect(() => {
-    if (winnings.length > 0) {
-      const timer = setInterval(() => {
-        setCurrentIndex((prev) => (prev + 1) % winnings.length);
-      }, 5000); // 5초마다 다음 당첨 소식으로 전환
-      return () => clearInterval(timer);
-    }
-  }, [winnings]);
-
   const loadWinnings = async () => {
     try {
       const data = await fetchRecentDrawHistory();
@@ -75,48 +65,35 @@ export default function LiveTicker() {
     }
   };
 
-  const current = winnings.length > 0 ? winnings[currentIndex] : null;
-
   return (
-    <div className="h-10 bg-slate-900/80 backdrop-blur-md border-b border-white/5 overflow-hidden flex items-center px-4 relative w-full z-20">
-      <div className="flex items-center gap-2 text-xs font-bold text-amber-400 shrink-0 mr-4">
-        <Zap className="w-3.5 h-3.5 fill-amber-400 animate-pulse" />
+    <div className="h-12 bg-slate-900/80 backdrop-blur-md border-b border-white/5 flex items-center px-3 relative w-full min-w-0 z-20">
+      <div className="flex items-center gap-1.5 text-xs font-bold text-amber-400 shrink-0 mr-3">
+        <Zap className="w-3.5 h-3.5 fill-amber-400" />
         <span className="hidden sm:inline uppercase tracking-wider">LIVE WINNINGS</span>
       </div>
 
-      <div className="flex-1 h-full relative overflow-hidden">
-        {current === null ? (
-          <div className="absolute inset-0 flex items-center">
-            <p className="text-xs sm:text-sm text-slate-400 truncate">
-              아직 당첨 소식이 없어요. 첫 번째 주인공이 되어보세요! 🎉
-            </p>
-          </div>
+      <OverflowMarquee className="flex-1 text-xs text-slate-300 leading-6" label="실시간 당첨 소식" paused={paused} speed={32}>
+        {winnings.length === 0 ? (
+          <span className="text-slate-400">아직 당첨 소식이 없어요. 첫 번째 주인공이 되어보세요! 🎉</span>
         ) : (
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={currentIndex}
-              initial={{ y: 20, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              exit={{ y: -20, opacity: 0 }}
-              transition={{ duration: 0.5, ease: "easeOut" }}
-              className="absolute inset-0 flex items-center"
-            >
-              <p className="text-xs sm:text-sm text-slate-300 truncate">
-                <span className="text-white font-medium">{current.maskedNickname}</span>님
-                <span className="mx-2 text-rose-400 font-bold">{current.grade}</span> 당첨!
-                <span className="mx-1 text-slate-600">|</span>
-                <span className="text-indigo-300">{current.boardTitle}</span>
-                <span className="ml-1 text-slate-400 text-[10px] sm:text-xs font-normal">({current.itemName})</span>
-              </p>
-            </motion.div>
-          </AnimatePresence>
+          <span className="inline-flex items-center gap-8">
+            {winnings.map((winning, index) => (
+              <span key={`${winning.createdAt}-${index}`}>
+                <span className="text-white font-medium">{winning.maskedNickname}</span>님
+                <span className="mx-2 text-rose-400 font-bold">{winning.grade}</span> 당첨!
+                <span className="mx-1 text-slate-500">·</span>
+                <span className="text-indigo-300">{winning.boardTitle}</span>
+                <span className="ml-1 text-slate-400">({winning.itemName})</span>
+              </span>
+            ))}
+          </span>
         )}
-      </div>
+      </OverflowMarquee>
 
-      <div className="flex items-center gap-1 shrink-0 ml-2">
-        <div className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-ping" />
-        <span className="text-[10px] text-rose-500 font-bold uppercase hidden xs:inline">Realtime</span>
-      </div>
+      <button type="button" onClick={() => setPaused(value => !value)} aria-label={paused ? '당첨 소식 흐르기 재생' : '당첨 소식 흐르기 일시정지'}
+        className="ml-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-300 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-sky-300">
+        {paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
+      </button>
     </div>
   );
 }

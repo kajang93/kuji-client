@@ -4,6 +4,26 @@
 @import './styles/globals.css';
 @source './**/*.{js,ts,jsx,tsx}';
 
+/* 실제 표시 영역보다 긴 소식·금액만 일정한 속도로 흐르게 합니다. */
+.overflow-marquee { min-width: 0; max-width: 100%; overflow: hidden; }
+.overflow-marquee-track { display: flex; align-items: center; width: max-content; }
+.overflow-marquee-copy { flex: none; white-space: nowrap; }
+.overflow-marquee[data-moving="true"] .overflow-marquee-copy { padding-right: 32px; }
+.overflow-marquee[data-moving="true"] .overflow-marquee-track {
+  animation: kuji-text-flow var(--marquee-duration) linear infinite;
+}
+.overflow-marquee:hover .overflow-marquee-track,
+.overflow-marquee[data-paused="true"] .overflow-marquee-track { animation-play-state: paused; }
+.overflow-marquee:focus { overflow-x: auto; outline: 2px solid #93c5fd; outline-offset: 2px; }
+.overflow-marquee:focus .overflow-marquee-track { animation: none; }
+.overflow-marquee:focus .overflow-marquee-duplicate { display: none; }
+@keyframes kuji-text-flow { to { transform: translateX(calc(-1 * var(--marquee-distance))); } }
+@media (prefers-reduced-motion: reduce) {
+  .overflow-marquee { overflow-x: auto; }
+  .overflow-marquee[data-moving="true"] .overflow-marquee-track { animation: none; }
+  .overflow-marquee-duplicate { display: none; }
+}
+
 /* ===== 밝은 코발트 테마 =====
    기존 컴포넌트의 어두운 색 클래스(slate/gray/indigo/black)를 한 곳에서 밝은 코발트 계열로 다시 매핑합니다.
    톤을 다시 조정하려면 이 블록의 값만 바꾸면 앱 전체에 반영됩니다. */
