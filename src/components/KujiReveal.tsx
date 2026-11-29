@@ -1,8 +1,9 @@
 // 실물 티켓을 당겨 개봉하는 연출과 당첨 상품 확인을 제공한다.
 import { useState, useEffect, useRef, type FC } from 'react';
 import { motion, animate, AnimatePresence, useMotionValue, useTransform, useReducedMotion, type PanInfo } from 'framer-motion';
-import { ArrowLeft, ArrowRight, ArrowUpRight, Hand, LoaderCircle, Package, RotateCcw, Sparkles, Ticket, Volume2, VolumeX } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Hand, LoaderCircle, Package, RotateCcw, Sparkles, Ticket, Volume2, VolumeX } from 'lucide-react';
 import { ImageWithFallback } from './figma/ImageWithFallback';
+import KujiKioskTicket from './KujiKioskTicket';
 import { toast } from 'sonner';
 import type { Prize } from '@/shared-types';
 import { isLastPrize } from '../utils/kujiMappers';
@@ -17,10 +18,8 @@ type KujiRevealProps = {
 
 type RevealStage = 'ready' | 'tearing' | 'unsealed' | 'revealed';
 type OpeningBeat = 'sealed' | 'dimming' | 'tension' | 'split' | 'burst';
-const DRAG_THRESHOLD = 132;
-// 절취선 구멍 (흰 띠 위 파란 원)과 뜯긴 끝의 톱니 모양
-const PERF_HOLES = 'radial-gradient(circle at 4px 5px,#1d4ed8 1.6px,transparent 2px)';
-const TORN_EDGE = 'polygon(0 0,3px 30%,0 50%,3px 70%,0 100%,100% 100%,100% 0)';
+const DRAG_THRESHOLD = 180;
+const FULL_PEEL = 250;
 const RANK_TONES: Record<string, { color: string; soft: string; particles: number }> = {
   LAST: { color: '#ffe3a3', soft: '#c9862c', particles: 40 },
   S: { color: '#f5cf83', soft: '#bc842e', particles: 32 },
@@ -38,25 +37,11 @@ const KujiReveal: FC<KujiRevealProps> = ({ prizes, onComplete, experience = fals
   const [isAutoMode, setIsAutoMode] = useState(false);
   const [pullProgress, setPullProgress] = useState(0);
   const [soundEnabled, setSoundEnabled] = useState(true);
-  // 절취선 전체 폭: 남은 띠와 뜯긴 띠가 같은 구멍 격자를 쓰도록 측정한다
-  const [stripWidth, setStripWidth] = useState(292);
-  const measureStrip = (el: HTMLDivElement | null) => {
-    if (el && el.offsetWidth > 0 && el.offsetWidth !== stripWidth) setStripWidth(el.offsetWidth);
-  };
   const reducedMotion = useReducedMotion() ?? false;
   const x = useMotionValue(0);
-  const rotateY = useTransform(x, [0, DRAG_THRESHOLD, 250], [0, -64, -168]);
-  const paperLift = useTransform(x, [0, DRAG_THRESHOLD, 250], [0, -8, -2]);
-  const stripPeel = useTransform(x, [0, DRAG_THRESHOLD], ['0%', '100%']);
-  const stripOpacity = useTransform(x, [0, 8, DRAG_THRESHOLD, 170], [0, 1, 1, 0]);
-  const stripLift = useTransform(x, [0, DRAG_THRESHOLD], [0, 9]);
-  const stripLiftUp = useTransform(x, [0, DRAG_THRESHOLD], [0, -9]);
-  const stripTilt = useTransform(x, [0, DRAG_THRESHOLD], [0, 3]);
-  const stripTiltUp = useTransform(x, [0, DRAG_THRESHOLD], [0, -3]);
-  const tabRight = useTransform(x, [0, DRAG_THRESHOLD, 170], ['-14px', 'calc(100% - 40px)', 'calc(100% - 40px)']);
-  const foldShade = useTransform(x, [0, 65, DRAG_THRESHOLD, 250], [0, 0.15, 0.32, 0.05]);
-  const creaseWidth = useTransform(x, [0, DRAG_THRESHOLD, 250], ['2%', '12%', '2%']);
-  const progressScale = useTransform(x, [0, DRAG_THRESHOLD], [0, 1]);
+  const progressScale = useTransform(x, [0, FULL_PEEL], [0, 1]);
+  const ticketRef = useRef<HTMLDivElement>(null);
+  const ticketWidthRef = useRef(320);
   const currentPrize = prizes[currentIndex];
   const isLastBonus = isLastPrize(currentPrize.rank);
   const hasLastBonus = prizes.some(prize => isLastPrize(prize.rank));
@@ -78,7 +63,7 @@ const KujiReveal: FC<KujiRevealProps> = ({ prizes, onComplete, experience = fals
   const lastTearSoundRef = useRef(0);
   const soundEnabledRef = useRef(true);
   const panStartRef = useRef(0);
-  const horizontalPanRef = useRef(false);
+  const panDirectionRef = useRef<'horizontal' | 'vertical' | null>(null);
 
   const isActive = (run: number) => mountedRef.current && !completedRef.current && runRef.current === run;
 
@@ -244,7 +229,7 @@ const KujiReveal: FC<KujiRevealProps> = ({ prizes, onComplete, experience = fals
     setOpeningBeat('sealed');
     setPullProgress(0);
     x.set(0);
-    horizontalPanRef.current = false;
+    panDirectionRef.current = null;
   };
 
   const openTicket = async (run: number): Promise<boolean> => {
@@ -255,23 +240,23 @@ const KujiReveal: FC<KujiRevealProps> = ({ prizes, onComplete, experience = fals
     setOpeningBeat('dimming');
     if (!reducedMotion) {
       playDrawHaptic('select');
-      if (!await pause(180, run)) return false;
+      if (!await pause(90, run)) return false;
       setOpeningBeat('tension');
       playDrawHaptic('pull');
       const pullFrom = Math.max(x.get(), 0);
-      const heldPull = Math.max(pullFrom, 44);
-      void animate(x, [pullFrom, heldPull, heldPull - 5, heldPull + 3, heldPull], { duration: 0.32, ease: 'easeInOut' });
-      if (!await pause(320, run)) return false;
+      // 직접 밀어서 온 위치를 되감지 않고, 버튼 개봉도 같은 절취 동작을 거친다.
+      if (pullFrom < DRAG_THRESHOLD) {
+        playTearSound();
+        void animate(x, Math.max(pullFrom, 78), { duration: 0.3, ease: [0.2, 0.7, 0.4, 1] });
+        if (!await pause(300, run)) return false;
+      }
     }
     setOpeningBeat('split');
     playDrawHaptic('open');
     playTearSound(true);
-    void animate(x, 250, { duration: reducedMotion ? 0.12 : 0.28, ease: [0.22, 0.7, 0.25, 1] });
-    if (!await pause(reducedMotion ? 140 : 280, run)) return false;
-    if (!reducedMotion) {
-      setOpeningBeat('burst');
-      if (!await pause(240, run)) return false;
-    }
+    void animate(x, FULL_PEEL, { duration: reducedMotion ? 0.1 : 0.38, ease: [0.18, 0.6, 0.28, 1] });
+    if (!await pause(reducedMotion ? 120 : 400, run)) return false;
+    setOpeningBeat('burst');
     stageRef.current = 'unsealed';
     setStage('unsealed');
     const opened = prizes[currentIndexRef.current];
@@ -297,7 +282,8 @@ const KujiReveal: FC<KujiRevealProps> = ({ prizes, onComplete, experience = fals
     if (stageRef.current !== 'ready' || autoRef.current) return;
     x.stop();
     panStartRef.current = x.get();
-    horizontalPanRef.current = false;
+    ticketWidthRef.current = ticketRef.current?.getBoundingClientRect().width || 320;
+    panDirectionRef.current = null;
     pullSegmentRef.current = 0;
     preparePaperAudio();
     playDrawHaptic('select');
@@ -305,13 +291,15 @@ const KujiReveal: FC<KujiRevealProps> = ({ prizes, onComplete, experience = fals
 
   const handleDrag = (_event: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
     if (stageRef.current !== 'ready' || autoRef.current) return;
-    if (Math.abs(info.offset.y) > Math.abs(info.offset.x)) return;
-    horizontalPanRef.current = true;
-    const distance = Math.max(-info.offset.x, 0);
-    // 손가락보다 종이가 조금 늦게 따라오도록 접착면의 저항감을 표현한다.
-    x.set(Math.min(panStartRef.current + distance / (1 + distance / 420), DRAG_THRESHOLD + 8));
-    const progress = Math.min(Math.max(x.get(), 0) / DRAG_THRESHOLD, 1);
-    setPullProgress(Math.round(progress * 100));
+    if (!panDirectionRef.current) {
+      panDirectionRef.current = Math.abs(info.offset.x) >= Math.abs(info.offset.y) ? 'horizontal' : 'vertical';
+    }
+    if (panDirectionRef.current !== 'horizontal') return;
+    const distance = Math.max(info.offset.x, 0);
+    // 화면 폭에 맞춰 손끝과 절취 경계를 일치시킨다. 세로 스크롤은 개봉으로 취급하지 않는다.
+    x.set(Math.min(panStartRef.current + distance / ticketWidthRef.current * FULL_PEEL, FULL_PEEL));
+    const progress = Math.min(Math.max(x.get(), 0) / FULL_PEEL, 1);
+    setPullProgress(Math.round(Math.min(x.get() / DRAG_THRESHOLD, 1) * 100));
     // 절취선 구멍 16개를 하나씩 뜯는 느낌: 처음엔 약하게, 끝으로 갈수록 강하게
     const segment = Math.floor(progress * 16);
     if (segment > pullSegmentRef.current) {
@@ -324,7 +312,7 @@ const KujiReveal: FC<KujiRevealProps> = ({ prizes, onComplete, experience = fals
   const handleDragEnd = (event: MouseEvent | TouchEvent | PointerEvent) => {
     if (stageRef.current !== 'ready' || autoRef.current) return;
     const distance = Math.max(x.get(), 0);
-    if (event.type !== 'pointercancel' && event.type !== 'touchcancel' && horizontalPanRef.current && distance >= DRAG_THRESHOLD) {
+    if (event.type !== 'pointercancel' && event.type !== 'touchcancel' && panDirectionRef.current === 'horizontal' && distance >= DRAG_THRESHOLD) {
       void openTicket(runRef.current);
     } else {
       stopDrawHaptics();
@@ -388,7 +376,7 @@ const KujiReveal: FC<KujiRevealProps> = ({ prizes, onComplete, experience = fals
     <section aria-label={experience ? '무료 쿠지 개봉 체험' : '쿠지 개봉'} className="relative isolate min-h-full w-full overflow-x-clip bg-[#173a86] text-white">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_35%,#3b6fe0_0%,transparent_65%)]" />
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-[0.035]" style={{ backgroundImage: 'repeating-linear-gradient(0deg,transparent,transparent 2px,#fff 3px,transparent 4px)', backgroundSize: '100% 4px' }} />
-      <motion.div aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 bg-[#02040b]" initial={false} animate={{ opacity: stage === 'tearing' && !reducedMotion ? 0.78 : 0 }} transition={{ duration: 0.18 }} />
+      <motion.div aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 bg-[#02040b]" initial={false} animate={{ opacity: stage === 'tearing' && !reducedMotion ? 0.3 : 0 }} transition={{ duration: 0.18 }} />
       <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none absolute inset-0 z-30 h-full w-full" />
 
       <div className="relative mx-auto flex min-h-full w-full max-w-lg flex-col px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-6 sm:px-8">
@@ -399,8 +387,8 @@ const KujiReveal: FC<KujiRevealProps> = ({ prizes, onComplete, experience = fals
               <Ticket className="h-[18px] w-[18px] -rotate-12 text-amber-200" />
             </div>
             <div>
-              <p className="text-[10px] font-semibold tracking-[0.25em] text-amber-100/75">OSHIKUJI · 오시쿠지</p>
-              <p className="mt-0.5 text-[11px] text-slate-400">나의 행운을 여는 순간</p>
+              <p className="whitespace-nowrap text-[10px] font-semibold tracking-[0.2em] text-amber-100/75">OSHIKUJI</p>
+              <p className="mt-0.5 whitespace-nowrap text-[10px] text-slate-400">오시쿠지 · 행운을 여는 순간</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -417,21 +405,22 @@ const KujiReveal: FC<KujiRevealProps> = ({ prizes, onComplete, experience = fals
           </div>
         )}
 
-        <main className="relative z-20 flex flex-1 flex-col justify-center py-8 sm:py-10">
+        <main className="relative z-20 flex flex-1 flex-col justify-center py-8">
           <AnimatePresence mode="wait" initial={false}>
             {stage !== 'revealed' ? (
               <motion.div key={'ticket-' + currentIndex} initial={{ opacity: 0, y: reducedMotion ? 0 : 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: reducedMotion ? 0.12 : 0.22 }}>
-                <motion.div className="mb-9 text-center" animate={{ opacity: stage === 'tearing' && !reducedMotion ? 0.25 : 1 }} transition={{ duration: 0.18 }}>
-                  <p className="mb-3 text-[10px] font-medium tracking-[0.24em] text-amber-200/65">A LITTLE MOMENT OF LUCK</p>
-                  <h1 className="text-[28px] font-semibold leading-[1.35] tracking-tight sm:text-[34px]">{stage === 'unsealed' ? <>펼친 종이 안에,<br /><span className="text-amber-100">오늘의 행운이 있어요.</span></> : <>노란 손잡이를 잡고,<br /><span className="text-amber-100">절취선을 쭉— 뜯어요.</span></>}</h1>
-                  <p className="mt-3 text-sm text-slate-400">{stage === 'unsealed' ? '내 손으로 뜯어 확인한 한 장.' : '손끝을 따라 봉인이 조금씩 열려요.'}</p>
+                <motion.div className="mb-8 text-center" animate={{ opacity: stage === 'tearing' && !reducedMotion ? 0.5 : 1 }} transition={{ duration: 0.18 }}>
+                  <p className="mb-3 text-[10px] font-semibold tracking-[0.24em] text-amber-200/70">OPEN YOUR TICKET</p>
+                  <h1 className="break-keep text-[25px] font-bold leading-[1.4] tracking-tight">{stage === 'unsealed' ? <>내가 고른 한 장의 <span className="text-amber-100">행운.</span></> : <>화살표를 잡고<br /><span className="text-amber-100">오른쪽으로 쭉—</span></>}</h1>
+                  <p className="mt-3 text-[13px] text-blue-100/70">{stage === 'unsealed' ? '쿠폰 안에 적힌 상을 확인해 보세요.' : '겉장을 밀어 안쪽에 적힌 상을 확인하세요.'}</p>
                 </motion.div>
 
-                <div className="relative mx-auto w-full max-w-[340px]">
+                <div className="relative mx-auto w-full max-w-[360px]">
                   <motion.div
+                    ref={ticketRef}
                     role="button"
                     tabIndex={stage === 'ready' && !isAutoMode ? 0 : -1}
-                    aria-label="오른쪽 모서리를 잡고 왼쪽으로 벗겨 쿠지 개봉. 엔터 키로 바로 개봉할 수 있습니다."
+                    aria-label="왼쪽 화살표를 잡고 오른쪽으로 밀어 쿠지 개봉. 엔터 키로도 개봉할 수 있습니다."
                     aria-disabled={stage !== 'ready' || isAutoMode}
                     onPointerDown={preparePaperAudio}
                     onPanStart={handleDragStart}
@@ -444,61 +433,10 @@ const KujiReveal: FC<KujiRevealProps> = ({ prizes, onComplete, experience = fals
                         handleManualOpen();
                       }
                     }}
-                    className="relative aspect-[1.3] w-full cursor-grab select-none rounded-[6px] outline-none focus-visible:ring-2 focus-visible:ring-amber-200 focus-visible:ring-offset-8 focus-visible:ring-offset-slate-950 active:cursor-grabbing"
-                    style={{ perspective: '1200px', touchAction: 'pan-y', WebkitUserSelect: 'none' }}
+                    className="relative aspect-[1.65] w-full cursor-grab select-none rounded-[6px] outline-none focus-visible:ring-2 focus-visible:ring-amber-200 focus-visible:ring-offset-8 focus-visible:ring-offset-slate-950 active:cursor-grabbing"
+                    style={{ touchAction: 'pan-y', WebkitUserSelect: 'none' }}
                   >
-                    {/* 안쪽 면: 뜯고 펼치면 보이는 등급 도장 */}
-                    <div aria-hidden="true" className="absolute inset-0 overflow-hidden rounded-[6px] border-[3px] border-white bg-[#fdfbf4] shadow-[0_22px_40px_-10px_#0b1a44c0]">
-                      <div className="absolute inset-0 opacity-50" style={{ backgroundImage: 'radial-gradient(#1d4ed812 1px, transparent 1.2px)', backgroundSize: '9px 9px' }} />
-                      <div className="absolute inset-y-0 left-0 flex w-[14%] items-center justify-center border-r-2 border-dotted border-[#1d4ed8]/35 bg-[#1d4ed8]">
-                        <div className="text-center text-yellow-300" style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}><span className="text-[10px] font-black tracking-[0.25em]">推しクジ</span><span className="mt-2 font-mono text-[10px] text-white/80">No.{String(currentIndex + 1).padStart(4, '0')}</span></div>
-                      </div>
-                      <div className="absolute inset-y-3 left-[17%] right-3 flex flex-col items-center justify-center rounded-[4px] border-2 border-dashed border-[#1d4ed8]/25">
-                        <motion.div key={'stamp-' + currentIndex} initial={false} animate={(stage === 'unsealed' || openingBeat === 'burst') && !reducedMotion ? { scale: [1, 1.18, 1], rotate: [-6, -10, -6] } : { scale: 1, rotate: -6 }} transition={{ duration: 0.45, ease: 'easeOut' }} className="flex flex-col items-center px-3 text-center">
-                          <div className="flex h-[92px] w-[92px] items-center justify-center rounded-full border-[5px] shadow-[inset_0_0_0_3px_#fff]" style={{ borderColor: tone.soft, backgroundColor: tone.color }}>
-                            <span className={(isLastBonus ? 'text-[26px]' : 'text-[54px]') + ' font-black leading-none text-[#1b1b1b]'}>{isLastBonus ? 'LAST' : currentPrize.rank}</span>
-                          </div>
-                          <span className="mt-1.5 text-lg font-black text-[#1b1b1b]">{isLastBonus ? '라스트원상' : currentPrize.rank + '상'}</span>
-                          <motion.p initial={false} animate={{ opacity: stage === 'unsealed' || openingBeat === 'burst' ? 1 : 0 }} className="mt-0.5 line-clamp-2 max-w-[200px] text-[11px] font-semibold leading-4 text-[#4a4a4a]">{currentPrize.name}</motion.p>
-                        </motion.div>
-                      </div>
-                    </div>
-
-                    {/* 겉면: 인쇄된 쿠지 표지. 절취선이 다 뜯기면 왼쪽 접힘선을 축으로 펼쳐진다 */}
-                    <motion.div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-[14%] right-0 origin-left" style={{ rotateY: reducedMotion ? 0 : rotateY, y: reducedMotion ? 0 : paperLift, transformStyle: 'preserve-3d', opacity: reducedMotion && openingBeat !== 'sealed' ? 0 : 1 }}>
-                      <div className="absolute inset-0 rounded-r-[6px] border border-[#d9d3c3] bg-[#f6f3ea]" style={{ transform: 'rotateY(180deg)', backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden', backgroundImage: 'radial-gradient(#1d4ed80f 1px, transparent 1.2px)', backgroundSize: '8px 8px' }} />
-                      <div className="absolute inset-0 overflow-hidden rounded-r-[6px] border-[3px] border-l-0 border-white shadow-[2px_6px_12px_#00000040]" style={{ backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden', background: 'linear-gradient(150deg,#2563eb 0%,#1d4ed8 55%,#1e3a8a 100%)' }}>
-                        <div className="absolute -left-6 top-[38%] h-[30%] w-[140%] -rotate-[8deg] bg-yellow-300" style={{ backgroundImage: 'repeating-linear-gradient(-45deg,#facc15 0 10px,#fde047 10px 20px)' }} />
-                        <div className="absolute inset-0 opacity-25" style={{ backgroundImage: 'radial-gradient(circle at 20% 20%,#fff 1.5px,transparent 2px),radial-gradient(circle at 75% 80%,#fff 1px,transparent 1.5px)', backgroundSize: '26px 26px,18px 18px' }} />
-                        <div className="relative flex h-full flex-col items-center justify-center px-5 text-center">
-                          <span className="text-[11px] font-black tracking-[0.4em] text-yellow-300">推しクジ</span>
-                          <span className="mt-0.5 text-[34px] font-black leading-none tracking-tight text-white [text-shadow:0_3px_0_#1e3a8a]">오시쿠지</span>
-                          <span className="mt-[18%] rounded-full bg-[#1e3a8a] px-3 py-1 text-[10px] font-black tracking-[0.2em] text-yellow-300 ring-2 ring-white">LUCKY TICKET</span>
-                          <span className="absolute bottom-3 right-4 font-mono text-[10px] text-white/70">No.{String(currentIndex + 1).padStart(4, '0')}</span>
-                          <span className="absolute left-3 top-3 rounded-sm bg-white px-1.5 py-0.5 text-[9px] font-black text-[#1d4ed8]">1回</span>
-                        </div>
-                        <motion.div className="absolute inset-0 bg-gradient-to-l from-[#0b1a44] via-transparent to-white" style={{ opacity: foldShade }} />
-                        <motion.div className="absolute inset-y-0 left-0 bg-gradient-to-r from-[#0b1a44]/40 via-white/30 to-transparent" style={{ width: creaseWidth }} />
-                      </div>
-
-                      {/* 위·아래 절취선: 오른쪽부터 당긴 만큼 띠가 뜯겨 나간다.
-                          구멍 무늬는 표지 전체 폭 기준으로 고정해 남은 띠와 뜯긴 띠의 구멍이 어긋나지 않게 한다. */}
-                      {[false, true].map(bottom => (
-                        <div key={String(bottom)} ref={bottom ? undefined : measureStrip} className={'absolute inset-x-0 h-[10px] ' + (bottom ? 'bottom-0' : 'top-0')} style={{ backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden' }}>
-                          <motion.div className="absolute inset-y-0 left-0 overflow-hidden" style={{ right: stripPeel }}>
-                            <div className="absolute inset-y-0 left-0 bg-white" style={{ width: stripWidth, backgroundImage: PERF_HOLES, backgroundSize: '8px 10px', backgroundRepeat: 'repeat-x' }} />
-                          </motion.div>
-                          <motion.div className="absolute inset-y-0 right-0 overflow-hidden" style={{ width: stripPeel, y: bottom ? stripLift : stripLiftUp, rotate: bottom ? stripTilt : stripTiltUp, opacity: stripOpacity, transformOrigin: '0% 50%', filter: 'drop-shadow(0 2px 2px #0b1a4466)' }}>
-                            <div className="absolute inset-y-0 right-0 bg-white" style={{ width: stripWidth, backgroundImage: PERF_HOLES, backgroundSize: '8px 10px', backgroundRepeat: 'repeat-x', clipPath: TORN_EDGE }} />
-                          </motion.div>
-                        </div>
-                      ))}
-
-                      {/* 당김 손잡이 */}
-                      <motion.div className="absolute top-1/2 z-10 flex -translate-y-1/2 items-center gap-1 rounded-l-full bg-yellow-300 py-2 pl-2.5 pr-3 text-[10px] font-black text-[#1e3a8a] shadow-lg ring-2 ring-white" style={{ right: tabRight, backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden' }}>
-                        <ArrowLeft className="h-3.5 w-3.5" />뜯기
-                      </motion.div>
-                    </motion.div>
+                    <KujiKioskTicket peel={x} number={currentIndex + 1} rank={currentPrize.rank} name={currentPrize.name} last={isLastBonus} opened={stage === 'unsealed'} reducedMotion={reducedMotion} />
                   </motion.div>
 
                   <div className="mx-auto mt-7 max-w-[250px]">
@@ -507,8 +445,8 @@ const KujiReveal: FC<KujiRevealProps> = ({ prizes, onComplete, experience = fals
                     </div>
                     <div className="mt-3 flex items-center justify-center gap-2 text-xs text-slate-400">
                       <Hand aria-hidden="true" className="h-3.5 w-3.5 text-amber-100/70" />
-                      <span>{stage === 'unsealed' ? '안쪽에 적힌 상과 상품을 확인해 보세요' : stage === 'tearing' ? openingBeat === 'dimming' ? '행운이 열리기 직전, 잠깐의 설렘' : openingBeat === 'tension' ? '봉인을 조금 더 당기고 있어요' : openingBeat === 'split' ? '봉인이 찢어지고 있어요' : '이제, 당신의 행운을 만나요' : pullProgress >= 100 ? '지금 손을 놓으면 열려요' : pullProgress > 0 ? '절취선을 따라 조금만 더 벗겨보세요' : '노란 손잡이를 잡고 왼쪽으로 당겨보세요'}</span>
-                      {stage === 'ready' && <motion.span aria-hidden="true" animate={reducedMotion ? {} : { x: [0, -4, 0] }} transition={{ duration: 1.5, repeat: Infinity }}><ArrowLeft className="h-3.5 w-3.5 text-amber-100/70" /></motion.span>}
+                      <span>{stage === 'unsealed' ? '내 손으로 연 오늘의 쿠지' : stage === 'tearing' ? openingBeat === 'dimming' ? '고른 쿠폰을 열고 있어요' : openingBeat === 'tension' ? '절취선을 따라 겉장을 밀고 있어요' : openingBeat === 'split' ? '안쪽의 상이 드러나고 있어요' : '이제, 당신의 행운을 만나요' : pullProgress >= 100 ? '지금 손을 놓으면 열려요' : pullProgress > 0 ? '오른쪽으로 조금만 더 밀어보세요' : '왼쪽 화살표를 오른쪽 끝으로 밀어주세요'}</span>
+                      {stage === 'ready' && <motion.span aria-hidden="true" animate={reducedMotion ? {} : { x: [0, 4, 0] }} transition={{ duration: 1.5, repeat: Infinity }}><ArrowRight className="h-3.5 w-3.5 text-amber-100/70" /></motion.span>}
                     </div>
                   </div>
                   {stage === 'unsealed' && <p role="status" className="sr-only">{isLastBonus ? '라스트상' : `${currentPrize.rank}상`} · {currentPrize.name}</p>}
