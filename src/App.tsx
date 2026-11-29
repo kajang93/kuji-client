@@ -35,6 +35,7 @@ import NaverCallback from "./components/NaverCallback";
 import GoogleCallback from "./components/GoogleCallback";
 import PointCharge from "./components/PointCharge";
 import PaymentRecoveryNotice from "./components/PaymentRecoveryNotice";
+import { decideAccess, homeScreenFor } from "./utils/screenAccess";
 import { fetchKujiBoards, fetchKujiBoardDetail, drawKuji, fetchMyDrawHistory, fetchSellerKujiBoards, updateKujiBoardStatus } from "./api/kuji";
 import BoardList from "./components/BoardList";
 import BoardDetail from "./components/BoardDetail";
@@ -64,7 +65,7 @@ import {
 
 
 
-import { useScreen } from "./hooks/useScreen";
+import { useScreen, screenPath } from "./hooks/useScreen";
 
 export default function App() {
 
@@ -109,6 +110,7 @@ export default function App() {
   const mounted = useRef(false);
   const paymentRequestVersion = useRef(0);
   const authVersion = useRef(0);
+  const userFetchInFlight = useRef(false);
   const currentScreen = useRef(screen);
   currentScreen.current = screen;
   const callbackParams = new URLSearchParams(window.location.search);
@@ -180,12 +182,14 @@ useRefreshOnPageShow(handleRefresh);
     setSellerCollections(collections);
   };
   
+  // 판매자 상품은 권한 확인이 끝난 판매자에게만 불러온다 (주소로 들어온 다른 역할은 요청하지 않는다).
+  const canLoadSellerProducts = decideAccess("businessProducts", user, Boolean(getToken())) === "ok";
   useEffect(() => {
-    if (screen === "businessProducts") {
+    if (screen === "businessProducts" && canLoadSellerProducts) {
       fetchSellerCollectionsWithPrizes()
         .catch(console.error);
     }
-  }, [screen]);
+  }, [screen, canLoadSellerProducts]);
   
   const handleFetchBoards = async () => {
     setBoardListState('loading');
@@ -485,6 +489,7 @@ async function handleRefresh() {
 
   const handleFetchUserInfo = async (preserveScreen = false) => {
     const requestAuthVersion = authVersion.current;
+    userFetchInFlight.current = true;
     try {
       const userData = await fetchMyProfile();
       if (!mounted.current || requestAuthVersion !== authVersion.current) return;
@@ -536,8 +541,29 @@ async function handleRefresh() {
           "adminMainBannerManagement", "adminUserManagement", "adminPromotionManagement", "adminStatistics", "adminRefunds", "adminSettlements", "adminSignupFunnel",
         ] as ScreenType[]).includes(prev) ? "main" : prev
       );
+    } finally {
+      userFetchInFlight.current = false;
     }
   };
+
+  // ── 화면 권한 가드 ──
+  // 주소로 바로 들어와도 역할(관리자·판매자·회원)에 맞지 않는 화면은 그리기 전에 막는다. 실제 데이터 권한은 서버가 다시 검사한다.
+  const accessDecision = decideAccess(screen, user, Boolean(getToken()));
+  useEffect(() => {
+    if (accessDecision === "checking") {
+      // 토큰은 있는데 회원 정보를 아직 못 불러온 경우 (새로고침·주소 직접 입력)
+      if (!userFetchInFlight.current) void handleFetchUserInfo(true);
+      return;
+    }
+    if (accessDecision === "login") {
+      toast.info("로그인이 필요한 화면이에요.");
+      navigate(screenPath("login"), { replace: true });
+    } else if (accessDecision === "forbidden") {
+      toast.error("접근 권한이 없는 화면이에요.");
+      navigate(screenPath(homeScreenFor(user)), { replace: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [accessDecision, screen]);
 
   // Notification Settings
   const [notificationSettings, setNotificationSettings] =
@@ -1301,6 +1327,10 @@ async function handleRefresh() {
               void handleFetchWinningHistory();
             }}
           />
+        ) : accessDecision !== "ok" ? (
+          <div role="status" className="flex min-h-full items-center justify-center p-6 text-sm text-slate-300">
+            {accessDecision === "checking" ? "로그인 정보를 확인하고 있어요." : "이동하고 있어요."}
+          </div>
         ) : boardLoading && !isPublicReadOnly && screen !== "support" ? (
           <div role="status" className="flex min-h-full items-center justify-center bg-slate-950 p-6 text-cyan-100">선택한 상품과 남은 수량을 다시 확인하고 있어요.</div>
         ) : <>
@@ -1389,14 +1419,14 @@ async function handleRefresh() {
         {screen === "profileEdit" && user && (
           <ProfileEdit
             user={user}
-            onBack={() => setScreen(user.type === "business" ? "businessProfile" : "profile")}
+            onBack={() => setScreen(user.type === "business" ? "businessProfile" : user.type === "admin" ? "adminDashboard" : "profile")}
             onSave={(userData) => {
               setUser({ 
                 ...user, 
                 ...userData,
                 profileImageUrl: userData.profileImage || user.profileImageUrl
               });
-              setScreen(user.type === "business" ? "businessProfile" : "profile");
+              setScreen(user.type === "business" ? "businessProfile" : user.type === "admin" ? "adminDashboard" : "profile");
             }}
           />
         )}

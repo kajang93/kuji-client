@@ -51,6 +51,9 @@ const SCREEN_PATHS: Record<ScreenType, string> = {
   googleCallback: '/oauth/google',
 };
 
+/** 화면 이름으로 주소를 얻는다 (권한 가드가 기록을 남기지 않고 이동할 때 사용). */
+export const screenPath = (screen: ScreenType) => SCREEN_PATHS[screen] || '/';
+
 const PATH_TO_SCREEN = Object.fromEntries(
   Object.entries(SCREEN_PATHS).map(([k, v]) => [v, k as ScreenType])
 );
