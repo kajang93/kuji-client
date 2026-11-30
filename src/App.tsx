@@ -1307,7 +1307,7 @@ async function handleRefresh() {
         </button>
       )}
 
-      <div className="flex-1 overflow-y-auto overflow-x-hidden overscroll-contain relative w-full" id="main-scroll-container">
+      <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-none relative w-full" id="main-scroll-container">
         {showingPaymentReturn ? (
           <PaymentRecoveryNotice
             fullScreen

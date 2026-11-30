@@ -1,9 +1,10 @@
 // 실물 티켓을 당겨 개봉하는 연출과 당첨 상품 확인을 제공한다.
-import { useState, useEffect, useRef, type FC } from 'react';
+import { useState, useEffect, useRef, useCallback, type FC, type CSSProperties } from 'react';
 import { motion, animate, AnimatePresence, useMotionValue, useTransform, useReducedMotion, type PanInfo } from 'framer-motion';
 import { ArrowRight, ArrowUpRight, Hand, LoaderCircle, Package, RotateCcw, Sparkles, Ticket, Volume2, VolumeX } from 'lucide-react';
 import { ImageWithFallback } from './figma/ImageWithFallback';
 import KujiKioskTicket from './KujiKioskTicket';
+import '../styles/kujiReveal.css';
 import { toast } from 'sonner';
 import type { Prize } from '@/shared-types';
 import { isLastPrize } from '../utils/kujiMappers';
@@ -20,6 +21,9 @@ type RevealStage = 'ready' | 'tearing' | 'unsealed' | 'revealed';
 type OpeningBeat = 'sealed' | 'dimming' | 'tension' | 'split' | 'burst';
 const DRAG_THRESHOLD = 180;
 const FULL_PEEL = 250;
+const ownTicketTouch = (event: TouchEvent) => {
+  if (event.cancelable && event.touches.length === 1) event.preventDefault();
+};
 const RANK_TONES: Record<string, { color: string; soft: string; particles: number }> = {
   LAST: { color: '#ffe3a3', soft: '#c9862c', particles: 40 },
   S: { color: '#f5cf83', soft: '#bc842e', particles: 32 },
@@ -40,7 +44,15 @@ const KujiReveal: FC<KujiRevealProps> = ({ prizes, onComplete, experience = fals
   const reducedMotion = useReducedMotion() ?? false;
   const x = useMotionValue(0);
   const progressScale = useTransform(x, [0, FULL_PEEL], [0, 1]);
-  const ticketRef = useRef<HTMLDivElement>(null);
+  const ticketRef = useRef<HTMLDivElement | null>(null);
+  const bindTicket = useCallback((ticket: HTMLDivElement | null) => {
+    // 다음 장이 애니메이션 뒤에 붙어도 실제 DOM 교체 시점에 제스처 보호를 연결한다.
+    ticketRef.current?.removeEventListener('touchstart', ownTicketTouch);
+    ticketRef.current?.removeEventListener('touchmove', ownTicketTouch);
+    ticketRef.current = ticket;
+    ticket?.addEventListener('touchstart', ownTicketTouch, { passive: false });
+    ticket?.addEventListener('touchmove', ownTicketTouch, { passive: false });
+  }, []);
   const ticketWidthRef = useRef(320);
   const currentPrize = prizes[currentIndex];
   const isLastBonus = isLastPrize(currentPrize.rank);
@@ -131,19 +143,22 @@ const KujiReveal: FC<KujiRevealProps> = ({ prizes, onComplete, experience = fals
   }, [reducedMotion]);
 
   useEffect(() => {
-    if (stage !== 'revealed') return;
-    headingRef.current?.focus({ preventScroll: true });
+    if (stage === 'revealed') headingRef.current?.focus({ preventScroll: true });
+  }, [stage]);
+
+  useEffect(() => {
+    if (stage !== 'unsealed') return;
     if (reducedMotion || document.hidden || !canvasRef.current) return;
     const celebration = confetti.create(canvasRef.current, { resize: true, useWorker: false });
     celebrationRef.current = celebration;
     void celebration({
-      particleCount: tone.particles,
-      spread: 68,
-      startVelocity: 21,
+      particleCount: tone.particles + 28,
+      spread: 115,
+      startVelocity: 27,
       gravity: 0.85,
       ticks: 100,
       origin: { x: 0.5, y: 0.58 },
-      colors: [tone.color, '#f8fafc', tone.soft],
+      colors: ['#ffcf55', '#b9ff72', '#7dd3fc', '#f9a8d4', '#ffffff'],
       scalar: 0.7,
       disableForReducedMotion: true,
     });
@@ -373,15 +388,18 @@ const KujiReveal: FC<KujiRevealProps> = ({ prizes, onComplete, experience = fals
   };
 
   return (
-    <section aria-label={experience ? '무료 쿠지 개봉 체험' : '쿠지 개봉'} className="relative isolate min-h-full w-full overflow-x-clip bg-[#173a86] text-white">
+    <section aria-label={experience ? '무료 쿠지 개봉 체험' : '쿠지 개봉'} data-gesture-owner="kuji" className="kuji-reveal isolate bg-[#173a86] text-white">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_35%,#3b6fe0_0%,transparent_65%)]" />
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-[0.035]" style={{ backgroundImage: 'repeating-linear-gradient(0deg,transparent,transparent 2px,#fff 3px,transparent 4px)', backgroundSize: '100% 4px' }} />
+      {!reducedMotion && <div aria-hidden="true" className="kuji-sparkle-field">
+        {Array.from({ length: 18 }, (_, index) => <span key={index} style={{ left: `${(index * 37 + 9) % 100}%`, top: `${(index * 23 + 7) % 100}%`, '--delay': `${-index * 0.43}s`, '--duration': `${4 + index % 4}s` } as CSSProperties}>{index % 3 === 0 ? '✦' : '·'}</span>)}
+      </div>}
       <motion.div aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 bg-[#02040b]" initial={false} animate={{ opacity: stage === 'tearing' && !reducedMotion ? 0.3 : 0 }} transition={{ duration: 0.18 }} />
       <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none absolute inset-0 z-30 h-full w-full" />
 
-      <div className="relative mx-auto flex min-h-full w-full max-w-lg flex-col px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-6 sm:px-8">
-        {experience && <p className="mb-4 rounded-full border border-cyan-300/20 bg-cyan-300/10 px-4 py-2 text-center text-xs text-cyan-100">무료 가상 구매 체험 · 실제 상품·결제 없음</p>}
-        <header className="flex items-center justify-between gap-4">
+      <div className="kuji-reveal-shell relative mx-auto flex w-full max-w-lg flex-col">
+        {experience && <p className="kuji-experience-note rounded-full border border-cyan-300/20 bg-cyan-300/10 px-4 py-2 text-center text-xs text-cyan-100">무료 가상 구매 체험 · 실제 상품·결제 없음</p>}
+        <header className="kuji-reveal-header flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-amber-200/15 bg-amber-200/[0.06]">
               <Ticket className="h-[18px] w-[18px] -rotate-12 text-amber-200" />
@@ -400,24 +418,25 @@ const KujiReveal: FC<KujiRevealProps> = ({ prizes, onComplete, experience = fals
         </header>
 
         {hasLastBonus && (
-          <div role="status" className="mt-5 rounded-2xl border border-amber-200/25 bg-amber-200/[0.07] px-4 py-3 text-center text-sm text-amber-100">
+          <div role="status" className="kuji-last-notice rounded-2xl border border-amber-200/25 bg-amber-200/[0.07] px-4 py-3 text-center text-sm text-amber-100">
             마지막 일반 쿠지를 뽑았어요. 라스트상 1개도 함께 개봉해요.
           </div>
         )}
 
-        <main className="relative z-20 flex flex-1 flex-col justify-center py-8">
+        <main className="kuji-reveal-main relative z-20">
           <AnimatePresence mode="wait" initial={false}>
             {stage !== 'revealed' ? (
-              <motion.div key={'ticket-' + currentIndex} initial={{ opacity: 0, y: reducedMotion ? 0 : 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: reducedMotion ? 0.12 : 0.22 }}>
-                <motion.div className="mb-8 text-center" animate={{ opacity: stage === 'tearing' && !reducedMotion ? 0.5 : 1 }} transition={{ duration: 0.18 }}>
+              <motion.div className="kuji-ticket-scene" key={'ticket-' + currentIndex} initial={{ opacity: 0, y: reducedMotion ? 0 : 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: reducedMotion ? 0.12 : 0.22 }}>
+                <motion.div className="kuji-reveal-intro text-center" animate={{ opacity: stage === 'tearing' && !reducedMotion ? 0.5 : 1 }} transition={{ duration: 0.18 }}>
                   <p className="mb-3 text-[10px] font-semibold tracking-[0.24em] text-amber-200/70">OPEN YOUR TICKET</p>
-                  <h1 className="break-keep text-[25px] font-bold leading-[1.4] tracking-tight">{stage === 'unsealed' ? <>내가 고른 한 장의 <span className="text-amber-100">행운.</span></> : <>화살표를 잡고<br /><span className="text-amber-100">오른쪽으로 쭉—</span></>}</h1>
+                  <h1 className="break-keep text-[25px] font-bold leading-[1.4] tracking-tight">{stage === 'unsealed' ? <>내가 고른 한 장의 <span className="text-amber-100">행운.</span></> : <>화살표를 잡고<br />{' '}<span className="text-amber-100">오른쪽으로 쭉—</span></>}</h1>
                   <p className="mt-3 text-[13px] text-blue-100/70">{stage === 'unsealed' ? '쿠폰 안에 적힌 상을 확인해 보세요.' : '겉장을 밀어 안쪽에 적힌 상을 확인하세요.'}</p>
                 </motion.div>
 
-                <div className="relative mx-auto w-full max-w-[360px]">
+                <div className="kuji-ticket-area">
+                  <div className="kuji-ticket-slot">
                   <motion.div
-                    ref={ticketRef}
+                    ref={bindTicket}
                     role="button"
                     tabIndex={stage === 'ready' && !isAutoMode ? 0 : -1}
                     aria-label="왼쪽 화살표를 잡고 오른쪽으로 밀어 쿠지 개봉. 엔터 키로도 개봉할 수 있습니다."
@@ -433,13 +452,15 @@ const KujiReveal: FC<KujiRevealProps> = ({ prizes, onComplete, experience = fals
                         handleManualOpen();
                       }
                     }}
-                    className="relative aspect-[1.65] w-full cursor-grab select-none rounded-[6px] outline-none focus-visible:ring-2 focus-visible:ring-amber-200 focus-visible:ring-offset-8 focus-visible:ring-offset-slate-950 active:cursor-grabbing"
-                    style={{ touchAction: 'pan-y', WebkitUserSelect: 'none' }}
+                    className="kuji-ticket-touch cursor-grab select-none rounded-[6px] outline-none focus-visible:ring-2 focus-visible:ring-amber-200 focus-visible:ring-offset-8 focus-visible:ring-offset-slate-950 active:cursor-grabbing"
+                    data-gesture-owner="kuji-ticket"
+                    style={{ touchAction: 'none', WebkitUserSelect: 'none' }}
                   >
-                    <KujiKioskTicket peel={x} number={currentIndex + 1} rank={currentPrize.rank} name={currentPrize.name} last={isLastBonus} opened={stage === 'unsealed'} reducedMotion={reducedMotion} />
+                    <KujiKioskTicket peel={x} number={currentIndex + 1} rank={currentPrize.rank} name={currentPrize.name} last={isLastBonus} opened={stage === 'unsealed'} idle={stage === 'ready' && pullProgress === 0 && !isAutoMode} reducedMotion={reducedMotion} />
                   </motion.div>
 
-                  <div className="mx-auto mt-7 max-w-[250px]">
+                  </div>
+                  <div className="kuji-peel-help mx-auto w-full max-w-[280px]">
                     <div aria-hidden="true" className="h-[3px] overflow-hidden rounded-full bg-white/[0.07]">
                       <motion.div className="h-full origin-left rounded-full bg-gradient-to-r from-amber-400/60 to-amber-100" style={{ scaleX: progressScale }} />
                     </div>
@@ -453,19 +474,19 @@ const KujiReveal: FC<KujiRevealProps> = ({ prizes, onComplete, experience = fals
                 </div>
               </motion.div>
             ) : (
-              <motion.div key={'result-' + currentIndex} initial={{ opacity: 0, y: reducedMotion ? 0 : 18, scale: reducedMotion ? 1 : 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: reducedMotion ? 0.12 : 0.35 }} onAnimationComplete={() => headingRef.current?.focus({ preventScroll: true })}>
-                <div className="mb-5 text-center">
+              <motion.div className="kuji-result-scene" key={'result-' + currentIndex} initial={{ opacity: 0, y: reducedMotion ? 0 : 18, scale: reducedMotion ? 1 : 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: reducedMotion ? 0.12 : 0.35 }} onAnimationComplete={() => headingRef.current?.focus({ preventScroll: true })}>
+                <div className="kuji-result-intro text-center">
                   <div className="mx-auto mb-2 flex items-center justify-center gap-1.5 text-[10px] font-medium tracking-[0.22em]" style={{ color: tone.color }}><Sparkles aria-hidden="true" className="h-3 w-3" />YOUR LUCKY MOMENT</div>
                   <p className="text-sm text-slate-400">{isLastBonus ? '마지막 한 장의 주인공에게 드리는 보너스예요.' : '기다리던 행운이 도착했어요.'}</p>
                 </div>
-                <div className="relative overflow-hidden rounded-[26px] border bg-gradient-to-b from-slate-800/80 to-slate-900/95 p-3.5 shadow-2xl" style={{ borderColor: tone.color + '40', boxShadow: '0 0 70px -25px ' + tone.soft + '65' }}>
+                <div className="kuji-result-card relative overflow-hidden rounded-[26px] border bg-gradient-to-b from-slate-800/80 to-slate-900/95 p-3.5 shadow-2xl" style={{ borderColor: tone.color + '40', boxShadow: '0 0 70px -25px ' + tone.soft + '65' }}>
                   <div aria-hidden="true" className="pointer-events-none absolute -top-20 left-1/2 h-44 w-64 -translate-x-1/2 rounded-full opacity-15 blur-3xl" style={{ backgroundColor: tone.color }} />
-                  <div className="relative flex h-[min(38dvh,300px)] min-h-[180px] items-center justify-center overflow-hidden rounded-[17px] bg-[#f3f3f1]">
+                  <div className="kuji-result-image relative flex items-center justify-center overflow-hidden rounded-[17px] bg-[#f3f3f1]">
                     <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,#fff_20%,#e7e8e6_100%)]" />
                     <ImageWithFallback src={currentPrize.image} alt={currentPrize.name} className="relative h-full w-full object-contain p-5" />
                     <div className="absolute left-3 top-3 rounded-full border border-white/70 bg-slate-950/90 px-3 py-1.5 text-[11px] font-bold shadow-lg" style={{ color: tone.color }}>{isLastBonus ? '라스트상 보너스' : `${currentPrize.rank}상`}</div>
                   </div>
-                  <div className="relative px-2 pb-3 pt-5 text-center">
+                  <div className="kuji-result-details relative px-2 pb-3 pt-5 text-center">
                     <p className="mb-1 text-[10px] font-medium tracking-[0.18em]" style={{ color: tone.color }}>{isLastBonus ? '라스트상 추가 지급' : `${currentPrize.rank}상 당첨`}</p>
                     <h2 ref={headingRef} tabIndex={-1} className="break-keep text-xl font-semibold leading-relaxed tracking-tight text-white outline-none sm:text-2xl">{currentPrize.name}</h2>
                     <div className="mt-3 flex items-center justify-center gap-1.5 text-[11px] text-slate-400"><Package aria-hidden="true" className="h-3 w-3" />{experience ? '무료 체험 결과예요. 실제 상품·배송은 없어요.' : '보관함에 안전하게 담았어요.'}</div>
@@ -476,8 +497,8 @@ const KujiReveal: FC<KujiRevealProps> = ({ prizes, onComplete, experience = fals
           </AnimatePresence>
         </main>
 
-        <footer className="relative z-40 mt-auto">
-          <div aria-hidden="true" className="mb-5 h-px overflow-hidden rounded-full bg-white/[0.06]">
+        <footer className="kuji-reveal-footer relative z-40">
+          <div aria-hidden="true" className="kuji-round-progress h-px overflow-hidden rounded-full bg-white/[0.06]">
             <motion.div initial={false} animate={{ width: ((currentIndex + (stage === 'revealed' ? 1 : 0)) / prizes.length) * 100 + '%' }} transition={{ duration: reducedMotion ? 0 : 0.3 }} className="h-full rounded-full bg-amber-100/40" />
           </div>
           {isAutoMode ? (
@@ -502,7 +523,7 @@ const KujiReveal: FC<KujiRevealProps> = ({ prizes, onComplete, experience = fals
               </div>
             )
           ) : <div role="status" className="flex min-h-12 items-center justify-center text-sm text-slate-400">봉인된 행운을 열고 있어요.</div>}
-          <p className="mt-4 text-center text-[10px] tracking-wide text-slate-600">오늘의 작은 설렘, 오래 남을 순간.</p>
+          <p className="kuji-reveal-caption text-center text-[10px] tracking-wide text-slate-400">오늘의 작은 설렘, 오래 남을 순간.</p>
         </footer>
       </div>
     </section>

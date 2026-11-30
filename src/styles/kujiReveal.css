@@ -1,0 +1,130 @@
+/* 개봉 화면을 표시 영역에 고정하고 쿠폰 크기와 빛·화살표 연출을 조절합니다. */
+#main-scroll-container:has(.kuji-reveal) { overflow: hidden; }
+
+.kuji-reveal {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  overflow: hidden;
+  overscroll-behavior: none;
+  container: kuji-reveal / size;
+}
+.kuji-reveal-shell {
+  height: 100%;
+  min-height: 0;
+  padding: max(12px, env(safe-area-inset-top)) 24px max(12px, env(safe-area-inset-bottom));
+  gap: 10px;
+}
+.kuji-experience-note { flex: none; margin: 0; padding: 6px 10px; font-size: 10px; }
+.kuji-reveal-header, .kuji-last-notice, .kuji-reveal-footer { flex: none; }
+.kuji-last-notice { margin: 0; padding: 8px 10px; font-size: 12px; line-height: 1.5; }
+.kuji-reveal-main { flex: 1; min-height: 0; padding: 8px 0; display: flex; flex-direction: column; }
+.kuji-ticket-scene { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+.kuji-reveal-intro { flex: none; }
+.kuji-reveal-intro > p:first-child { margin-bottom: 8px; }
+.kuji-reveal-intro > p:last-child { margin-top: 8px; }
+.kuji-ticket-area { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+.kuji-ticket-slot { flex: 1; min-height: 0; position: relative; width: 100%; container: kuji-slot / size; }
+.kuji-ticket-touch {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(100cqw, calc(100cqh * 1.65), 360px);
+  aspect-ratio: 1.65;
+  overscroll-behavior: none;
+}
+.kuji-peel-help { flex: none; }
+.kuji-peel-help > div:last-child { margin-top: 8px; font-size: 11px; }
+.kuji-round-progress { margin-bottom: 10px; }
+.kuji-reveal-caption { margin-top: 8px; }
+.kuji-reveal-footer button { min-height: 44px; }
+.kuji-result-scene { display: flex; flex-direction: column; flex: 1; min-height: 0; gap: 12px; }
+.kuji-result-intro { flex: none; }
+.kuji-result-card { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.kuji-result-image { flex: 1; min-height: 0; }
+.kuji-result-details { flex: none; max-height: 38%; overflow-y: auto; overscroll-behavior: contain; }
+.kuji-result-details h2 { font-size: 18px; line-height: 1.4; }
+
+.kuji-coupon { container: kuji-coupon / inline-size; }
+.kuji-coupon-print { gap: 2.3cqw; }
+.kuji-coupon-logo { width: 12cqw; height: 12cqw; }
+.kuji-coupon-logo span { font-size: 3.3cqw; line-height: 1.1; }
+.kuji-coupon-title { font-size: 3.7cqw; }
+.kuji-rank-letter { font-size: 23cqw; line-height: 1; }
+.kuji-rank-last { font-size: 12cqw; }
+.kuji-rank-suffix { font-size: 7.5cqw; }
+.kuji-coupon-result > span:first-child { font-size: 2.6cqw; }
+.kuji-coupon-name { font-size: 3.2cqw; line-height: 1.4; }
+.kuji-pull-handle { width: 52px; height: 52px; transform: translate(-50%, -50%); }
+.kuji-pull-core {
+  display: flex; align-items: center; justify-content: center;
+  position: relative; width: 100%; height: 100%; border-radius: 50%;
+  background: radial-gradient(circle, #e4ff87, #b5ef20);
+  color: #2f5105; border: 2px solid #ecffaf;
+  box-shadow: 0 0 14px #c6ff6680, inset 0 0 7px #fff8;
+}
+.kuji-pull-arrow { width: 28px; height: 28px; }
+.kuji-pull-ring { position: absolute; inset: -6px; border: 2px solid #c7ff43; border-radius: 50%; box-shadow: 0 0 8px #d3ff57; opacity: 0.7; }
+.kuji-pull-trail { display: flex; position: absolute; left: calc(100% + 6px); gap: 0; color: #d4ff4d; filter: drop-shadow(0 0 4px #77a900); opacity: 0; }
+.kuji-pull-trail svg { width: 24px; height: 24px; stroke-width: 3; }
+.kuji-coupon[data-idle="true"] .kuji-pull-arrow { animation: kuji-arrow-nudge 1.5s ease-in-out infinite; }
+.kuji-coupon[data-idle="true"] .kuji-pull-ring { animation: kuji-handle-pulse 1.5s ease-out infinite; }
+.kuji-coupon[data-idle="true"] .kuji-pull-trail { opacity: 1; }
+.kuji-coupon[data-idle="true"] .kuji-pull-trail svg { animation: kuji-arrow-flow 1.5s ease-in-out infinite; }
+.kuji-coupon[data-idle="true"] .kuji-pull-trail svg:nth-child(2) { animation-delay: 0.15s; }
+.kuji-coupon[data-idle="true"] .kuji-pull-trail svg:nth-child(3) { animation-delay: 0.3s; }
+
+.kuji-prize-aura { position: absolute; top: 50%; left: 50%; width: 68%; aspect-ratio: 1; transform: translate(-50%, -50%); background: radial-gradient(circle, #ffcf6022 25%, #ffb32355 45%, transparent 70%); animation: kuji-aura-arrive 0.65s ease-out both; }
+.kuji-prize-ring { position: absolute; inset: 12%; border: 3px solid #ffd76b; border-radius: 50%; box-shadow: 0 0 9px #ffcb36, 0 0 22px #f6801e, inset 0 0 16px #fba920; }
+.kuji-prize-rays { position: absolute; inset: 0; background: repeating-conic-gradient(from 0deg, transparent 0deg 9deg, #ffc125aa 10deg 13deg, transparent 14deg 22deg); mask-image: radial-gradient(circle, transparent 38%, #000 44%, transparent 67%); -webkit-mask-image: radial-gradient(circle, transparent 38%, #000 44%, transparent 67%); animation: kuji-aura-spin 9s linear infinite; }
+.kuji-sparkle-field { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.kuji-sparkle-field span { position: absolute; color: #fff6c9; font-size: 20px; text-shadow: 0 0 9px #fff; animation: kuji-sparkle-drift var(--duration) ease-in-out var(--delay) infinite; }
+.kuji-sparkle-field span:nth-child(3n) { color: #a9efff; font-size: 14px; }
+.kuji-sparkle-field span:nth-child(5n) { color: #ffdf89; font-size: 26px; }
+
+@keyframes kuji-arrow-nudge { 0%, 100% { transform: translateX(-2px); } 60% { transform: translateX(5px); } }
+@keyframes kuji-handle-pulse { from { transform: scale(0.8); opacity: 0.8; } to { transform: scale(1.3); opacity: 0; } }
+@keyframes kuji-arrow-flow { 0%, 100% { transform: translateX(-6px); opacity: 0.2; } 50% { transform: translateX(8px); opacity: 1; } }
+@keyframes kuji-aura-arrive { from { transform: translate(-50%, -50%) scale(0.65); opacity: 0; } to { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
+@keyframes kuji-aura-spin { to { transform: rotate(360deg); } }
+@keyframes kuji-sparkle-drift { 0%, 100% { transform: translateY(20px) scale(0.5); opacity: 0; } 45% { opacity: 0.75; } 80% { transform: translateY(-30px) scale(1); opacity: 0; } }
+
+@container kuji-reveal (height < 650px) {
+  .kuji-reveal-shell { gap: 6px; padding-top: max(8px, env(safe-area-inset-top)); padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+  .kuji-reveal-main { padding: 2px 0; }
+  .kuji-reveal-intro > p:first-child, .kuji-reveal-intro > p:last-child, .kuji-reveal-caption { display: none; }
+  .kuji-reveal-intro h1 { font-size: 20px; line-height: 1.3; }
+  .kuji-ticket-scene, .kuji-ticket-area { gap: 8px; }
+  .kuji-last-notice { padding: 5px 8px; font-size: 11px; }
+  .kuji-result-details { padding: 8px; }
+  .kuji-result-details h2 { font-size: 15px; }
+}
+@container kuji-reveal (height < 460px) {
+  .kuji-reveal-shell { gap: 4px; }
+  .kuji-experience-note { padding: 2px 8px; font-size: 9px; }
+  .kuji-reveal-header { height: 44px; }
+  .kuji-reveal-intro h1 { font-size: 16px; }
+  .kuji-reveal-intro h1 br { display: none; }
+  .kuji-last-notice { font-size: 10px; padding: 2px 4px; }
+  .kuji-peel-help > div:last-child { margin-top: 4px; font-size: 10px; }
+  .kuji-round-progress { margin-bottom: 4px; }
+  .kuji-reveal-footer > div > [role="status"] { min-height: 20px; font-size: 11px; }
+  .kuji-result-intro { display: none; }
+  .kuji-result-scene { gap: 4px; }
+  .kuji-result-details > div:last-child { display: none; }
+  .kuji-result-details h2 { font-size: 13px; }
+}
+@container kuji-coupon (width < 240px) {
+  .kuji-coupon-barcode { padding: 2px 4px; }
+  .kuji-coupon-barcode > div:first-child { width: 70px; height: 9px; }
+  .kuji-coupon-barcode > div:last-child { font-size: 5px; }
+  .kuji-coupon-name { margin-top: 2px; }
+  .kuji-pull-handle { width: 38px; height: 38px; }
+  .kuji-pull-arrow { width: 23px; height: 23px; }
+  .kuji-pull-trail svg { width: 16px; height: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kuji-sparkle-field, .kuji-prize-aura, .kuji-pull-ring, .kuji-pull-trail { display: none; }
+  .kuji-coupon[data-idle="true"] .kuji-pull-arrow { animation: none; }
+}
