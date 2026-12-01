@@ -20,12 +20,13 @@ const KujiExperience: FC<{ onBack: () => void; collection?: AnimeCollection | nu
   const [phase, setPhase] = useState<'select' | 'reveal' | 'results'>('select');
   const [error, setError] = useState('');
   const opening = useRef(false);
+  const scrollRef = useRef<HTMLElement>(null);
   const remaining = round.tickets.filter(ticket => !ticket.opened);
   const counts = round.tickets.reduce<Record<string, number>>((acc, ticket) => { acc[ticket.prize.rank] = (acc[ticket.prize.rank] || 0) + 1; return acc; }, {});
   const composition = Object.keys(counts).sort().map(rank => `${rank}상 ${counts[rank]}개`).join(', ') + (isLastPrize(round.lastPrize.rank) ? ' + 라스트상 1개' : '');
 
   useEffect(() => {
-    document.getElementById('main-scroll-container')?.scrollTo(0, 0);
+    scrollRef.current?.scrollTo(0, 0);
   }, [phase]);
 
   const reset = () => {
@@ -61,7 +62,7 @@ const KujiExperience: FC<{ onBack: () => void; collection?: AnimeCollection | nu
   }} />;
 
   return (
-    <section className="min-h-full bg-slate-950 px-5 pb-[max(2rem,env(safe-area-inset-bottom))] pt-6 text-white sm:px-8">
+    <section ref={scrollRef} aria-label={phase === 'select' ? '무료 체험 티켓 선택' : '무료 체험 결과'} className="h-full min-h-0 overflow-y-auto overscroll-contain bg-slate-950 px-5 pb-[max(2rem,env(safe-area-inset-bottom))] pt-6 text-white sm:px-8">
       <div className="mx-auto max-w-lg">
         <button onClick={onBack} className="mb-6 inline-flex min-h-10 items-center gap-2 text-sm text-slate-300 hover:text-white"><ArrowLeft className="h-4 w-4" />{productMode ? '상품으로 돌아가기' : '홈으로 돌아가기'}</button>
         <div className="flex items-center justify-between gap-3">
@@ -102,11 +103,11 @@ const KujiExperience: FC<{ onBack: () => void; collection?: AnimeCollection | nu
             </motion.button>)}
           </div>
           {error && <p role="alert" className="mt-3 text-sm text-rose-200">{error}</p>}
-          <button onClick={purchase} disabled={!selected.length} className="mt-6 w-full rounded-2xl bg-gradient-to-r from-amber-100 to-amber-300 px-5 py-4 font-semibold text-slate-950 shadow-lg disabled:bg-none disabled:bg-slate-800 disabled:text-slate-500">{selected.length ? `0원으로 가상 구매 · ${selected.length}장 개봉` : '체험할 티켓을 골라주세요'}</button>
-          {history.length > 0 && <button onClick={() => setPhase('results')} className="mt-3 min-h-11 w-full text-sm text-slate-300">지금까지 체험 결과 보기</button>}
-          <p className="mt-4 text-center text-xs leading-5 text-slate-500">아이폰 웹에서는 짧은 진동만 느낄 수 있어요(iOS 18 이상).<br />앱에서는 절취선을 뜯을수록 강해지는 진동을 느낄 수 있어요.</p>
+          <footer className="static mt-6">
+            <button onClick={purchase} disabled={!selected.length} className="w-full rounded-2xl bg-gradient-to-r from-amber-100 to-amber-300 px-5 py-4 font-semibold text-slate-950 shadow-lg disabled:bg-none disabled:bg-slate-800 disabled:text-slate-500">{selected.length ? `0원으로 가상 구매 · ${selected.length}장 개봉` : '체험할 티켓을 골라주세요'}</button>
+            {history.length > 0 && <button onClick={() => setPhase('results')} className="mt-3 min-h-11 w-full text-sm text-slate-300">지금까지 체험 결과 보기</button>}
+          </footer>
         </>}
-        <p className="mt-7 text-center text-[11px] text-slate-500">체험 기록은 새로고침하거나 화면을 나가면 초기화됩니다.</p>
       </div>
     </section>
   );

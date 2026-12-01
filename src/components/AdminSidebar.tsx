@@ -1,6 +1,5 @@
 import { motion } from './motion';
 import { X, Home, Bell, Calendar, MessageSquare, Users, LogOut, Shield, ImageIcon, TrendingUp, User } from './icons';
-import { APP_DISPLAY_VERSION } from '../constants/appInfo';
 import { SidebarServiceInfo } from './PolicyContent';
 
 type AdminSidebarProps = {
@@ -56,6 +55,7 @@ export default function AdminSidebar({ isOpen, onClose, onNavigate, onLogout, us
             <h2 className="text-white text-xl">관리자 메뉴</h2>
             <button
               onClick={onClose}
+              aria-label="관리자 메뉴 닫기"
               className="p-2 bg-white/10 hover:bg-white/20 rounded-full transition-colors"
             >
               <X className="w-5 h-5 text-white" />
@@ -141,7 +141,6 @@ export default function AdminSidebar({ isOpen, onClose, onNavigate, onLogout, us
 
         {/* Footer */}
         <div className="p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-center text-white/50 text-xs">
-          Oshikuji Kuji Admin {APP_DISPLAY_VERSION}
           <SidebarServiceInfo />
         </div>
       </motion.div>

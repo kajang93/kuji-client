@@ -1,4 +1,4 @@
-import { POLICY_OPERATOR } from '../constants/policies';
+import { SidebarServiceInfo } from './PolicyContent';
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from './motion';
 import { ImageWithFallback } from './figma/ImageWithFallback';
@@ -124,14 +124,6 @@ export default function MainScreen({ onStart, onExperience, banners }: MainScree
         <a href="/brochure.html" className="mt-4 text-xs text-slate-400 underline underline-offset-4 transition-colors hover:text-cyan-300">
           판매자 입점 안내
         </a>
-        {/* 결제대행사 심사 요건: 첫 화면에서 사업자 정보·약관·개인정보처리방침·환불 정책으로 바로 갈 수 있어야 한다. */}
-        <nav aria-label="사업자 정보와 약관" className="mt-4 flex flex-wrap justify-center gap-x-3 gap-y-1 px-4 text-[11px] text-slate-400">
-          <a href="/terms.html" className="underline-offset-4 hover:text-cyan-300 hover:underline">이용약관</a>
-          <a href="/privacy.html" className="font-semibold underline-offset-4 hover:text-cyan-300 hover:underline">개인정보처리방침</a>
-          <a href="/refund.html" className="underline-offset-4 hover:text-cyan-300 hover:underline">환불 정책</a>
-          <a href="/terms.html#사업자정보" className="underline-offset-4 hover:text-cyan-300 hover:underline">사업자 정보</a>
-        </nav>
-        <p className="mt-1 px-4 text-center text-[10px] leading-4 text-slate-500">{POLICY_OPERATOR.businessName} · 대표 {POLICY_OPERATOR.representativeName} · 사업자등록번호 {POLICY_OPERATOR.businessNumber} · {POLICY_OPERATOR.customerPhone}</p>
 
         {/* Slide Indicators */}
         {activeBanners.length > 1 && (
@@ -148,6 +140,9 @@ export default function MainScreen({ onStart, onExperience, banners }: MainScree
           </div>
         )}
       </div>
+      <footer className="relative z-20 px-6 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <SidebarServiceInfo />
+      </footer>
       </section>
     </div>
   );

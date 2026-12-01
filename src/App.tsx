@@ -1289,22 +1289,26 @@ async function handleRefresh() {
     }));
   };
 
+  // 공통 메뉴는 콘텐츠 밖의 상단 영역에 두고, 자체 메뉴가 있는 판매자 화면에서는 중복하지 않는다.
+  const showTicker = !showingPaymentReturn && !pendingPayment && !isAuthCallback && !isPublicReadOnly
+    && !["login", "selection", "reveal", "detail"].includes(screen);
+  const showMenu = !showingPaymentReturn && !isPublicReadOnly && !isAuthCallback
+    && !["reveal", "login", "communityWrite", "communityDetail", "businessRegister", "businessProductEdit", "businessDashboard", "businessProducts"].includes(screen);
+
   return (
     <div className="h-full flex flex-col bg-gradient-to-b from-slate-900 via-indigo-950 to-slate-900 overflow-hidden w-full relative">
-      {/* 티켓 선택과 결제 복귀와 개봉 중에는 당첨 알림을 숨긴다. */}
-      {!showingPaymentReturn && !pendingPayment && !isAuthCallback && !isPublicReadOnly && screen !== "login" && screen !== "selection" &&
-        screen !== "reveal" &&
-        screen !== "detail" && <LiveTicker />}
-
-      {/* Hamburger Menu Button - Fixed position */}
-      {!showingPaymentReturn && !isPublicReadOnly && !isAuthCallback && screen !== "reveal" && screen !== "login" && screen !== "communityWrite" && screen !== "communityDetail" && screen !== "businessRegister" && screen !== "businessProductEdit" && (
-        <button
-          aria-label="메뉴 열기"
-          onClick={() => setIsSidebarOpen(true)}
-          className="fixed top-[calc(env(safe-area-inset-top)+3rem)] right-4 z-30 p-3 bg-blue-500 rounded-full shadow-lg hover:bg-blue-600 transition-colors"
-        >
-          <Menu className="w-6 h-6 text-white" />
-        </button>
+      {(showTicker || showMenu) && (
+        <div aria-label="앱 상단 메뉴" className="relative z-30 flex h-12 shrink-0 items-center justify-end bg-slate-900/80">
+          {showTicker && <div className="min-w-0 flex-1"><LiveTicker /></div>}
+          {showMenu && <button
+            aria-label="메뉴 열기"
+            aria-expanded={isSidebarOpen}
+            onClick={() => setIsSidebarOpen(true)}
+            className="mx-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-500 text-white hover:bg-blue-600 transition-colors"
+          >
+            <Menu className="h-5 w-5" />
+          </button>}
+        </div>
       )}
 
       <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-none relative w-full" id="main-scroll-container">
