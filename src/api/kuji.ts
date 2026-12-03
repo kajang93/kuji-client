@@ -187,6 +187,16 @@ export interface DrawKujiRequest {
   paymentKey?: string;
   orderId?: string;
   amount?: number;
+  // 포인트 결제 중복 방지 요청 ID (같은 구매 시도의 재전송은 같은 값을 써야 이중 결제가 안 된다)
+  requestId?: string;
+}
+
+// 결제·추첨은 끝났지만 아직 개봉 연출을 보지 않은 구매 한 건
+export interface UnopenedDraw {
+  requestKey: string;
+  boardId: number;
+  boardTitle: string;
+  results: any[];
 }
 
 /**
@@ -195,9 +205,21 @@ export interface DrawKujiRequest {
 export const drawKuji = async (
   boardId: number,
   request: DrawKujiRequest
-): Promise<{ results: any[]; totalRemaining: number }> => {
+): Promise<{ results: any[]; totalRemaining: number; requestKey?: string }> => {
   const response = await axiosInstance.post(`${API_BASE_URL}/${boardId}/draw`, request);
   return normalizeImageUrls(response.data);
+};
+
+/** 개봉하지 않은 구매 목록 (오래된 순). 앱 진입·로그인 시 개봉 화면 복원에 사용 */
+export const fetchUnopenedDraws = async (): Promise<UnopenedDraw[]> => {
+  // 이미지 주소는 화면에서 mapKujiItemToPrize가 절대경로로 바꾼다
+  const response = await axiosInstance.get(`${API_BASE_URL}/draws/unopened`);
+  return Array.isArray(response.data) ? response.data : [];
+};
+
+/** 개봉 연출을 끝낸 구매를 서버에 기록 (여러 번 호출해도 안전) */
+export const markDrawsOpened = async (requestKey: string): Promise<void> => {
+  await axiosInstance.post(`${API_BASE_URL}/draws/opened`, { requestKey });
 };
 
 /**

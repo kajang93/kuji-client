@@ -1,5 +1,8 @@
 import { useState, useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate, useNavigationType } from "react-router-dom";
+import { Capacitor } from "@capacitor/core";
+import { App as CapacitorApp } from "@capacitor/app";
+import { v4 as uuidv4 } from "uuid";
 import MainScreen from "./components/MainScreen";
 import AppButton from "./components/AppButton";
 import AnimeList from "./components/AnimeListFixed";
@@ -37,7 +40,7 @@ import GoogleCallback from "./components/GoogleCallback";
 import PointCharge from "./components/PointCharge";
 import PaymentRecoveryNotice from "./components/PaymentRecoveryNotice";
 import { decideAccess, homeScreenFor } from "./utils/screenAccess";
-import { fetchKujiBoards, fetchKujiBoardDetail, drawKuji, fetchMyDrawHistory, fetchSellerKujiBoards, updateKujiBoardStatus } from "./api/kuji";
+import { fetchKujiBoards, fetchKujiBoardDetail, drawKuji, fetchMyDrawHistory, fetchSellerKujiBoards, updateKujiBoardStatus, fetchUnopenedDraws, markDrawsOpened } from "./api/kuji";
 import BoardList from "./components/BoardList";
 import BoardDetail from "./components/BoardDetail";
 import BoardWrite from "./components/BoardWrite";
@@ -72,6 +75,8 @@ export default function App() {
 
   const [screen, setScreen] = useScreen();
   const navigate = useNavigate();
+  const routerLocation = useLocation();
+  const navigationType = useNavigationType();
 
   const [banners, setBanners] = useState<Banner[]>([]);
   // 상품 상세에서 연 무료 체험이면 그 상품, 메인·목록에서 열었으면 null(달빛 서점 기본 체험)
@@ -122,6 +127,12 @@ export default function App() {
   const showingPaymentReturn = screen === "paymentReturn" || (!isAuthCallback && !isPublicReadOnly && screen !== "support" && screen !== "login"
     && !(viewingRecoveryHistory && screen === "winning") && (Boolean(pendingPayment) || hasPaymentReturn));
   const pointDrawPending = useRef(false);
+  // 같은 구매 시도의 재전송은 같은 요청 ID를 보내 서버가 이중 결제를 막게 한다 (선택 화면 진입 시 새로 발급)
+  const drawRequestId = useRef<string | null>(null);
+  // 결제·추첨은 끝났지만 개봉 연출을 아직 마치지 않은 구매 키. 있는 동안 다른 화면으로 못 가고 개봉 화면으로 되돌아온다.
+  const [pendingRevealKey, setPendingRevealKey] = useState<string | null>(null);
+  const pendingRevealKeyRef = useRef<string | null>(null);
+  pendingRevealKeyRef.current = pendingRevealKey;
   const [returnToScreen, setReturnToScreen] = useState<
     "detail" | "list" | null
   >(null);
@@ -459,7 +470,7 @@ async function handleRefresh() {
         activePayment.current = null;
         setPendingPayment(null);
         if (outcome.result.kind === "kuji") {
-          setScreen("reveal");
+          enterReveal(payment.orderId, true);
         } else {
           setScreen("main");
           toast.success(`충전이 완료됐습니다. 총 보유 포인트는 ${outcome.result.totalPoints.toLocaleString()}P입니다.`);
@@ -780,6 +791,7 @@ async function handleRefresh() {
       setScreen("login");
     } else {
       // Already logged in - proceed to selection
+      drawRequestId.current = null; // 새 구매 시도 (재전송이 아니므로 요청 ID를 새로 발급)
       setPurchaseCount(count);
       setPointsToUse(pointsUsed);
       setScreen("selection");
@@ -899,16 +911,74 @@ async function handleRefresh() {
     sonnerToast.error(`로그인 실패: ${error}`);
   };
 
+  // 개봉 화면 진입: 선택·결제 화면 기록을 개봉 화면으로 바꿔(replace) 뒤로가도 구매 화면으로 못 돌아가게 한다.
+  // 이전 기록이 앱 밖(PG 결제창)이거나 없을 수 있으면 같은 주소를 한 번 더 쌓아 뒤로가기가 앱을 벗어나지 않게 한다.
+  const hadRevealSession = useRef(false);
+  const enterReveal = (requestKey: string | null, withBuffer: boolean) => {
+    hadRevealSession.current = true;
+    if (requestKey) setPendingRevealKey(requestKey);
+    const revealPath = screenPath("reveal");
+    navigate(revealPath, { replace: true });
+    if (withBuffer) navigate(revealPath);
+  };
+
+  // 개봉 전에는 브라우저·사파리 스와이프·안드로이드 웹뷰 어떤 뒤로가기로도 다른 화면에 머물 수 없고 개봉 화면으로 되돌아온다.
+  useEffect(() => {
+    if (!pendingRevealKey || revealedPrizes.length === 0) return;
+    if (screen !== "reveal" || navigationType === "POP") navigate(screenPath("reveal"));
+  }, [routerLocation.key, pendingRevealKey, revealedPrizes.length]);
+
+  // 개봉을 마친 뒤 뒤로가기(POP)로 빈 개봉 화면에 도착하면 메인으로 보낸다 (새로고침 복귀는 기존 처리 유지).
+  // 화면 이동은 지연 반영(transition)되므로 개봉 완료 직후의 일시적인 빈 상태에서는 발동하지 않게 POP일 때만 처리한다.
+  useEffect(() => {
+    if (navigationType !== "POP" || !hadRevealSession.current || screen !== "reveal" || revealedPrizes.length > 0 || pendingRevealKey) return;
+    if (activePayment.current || paymentRecoveryBusy) return;
+    navigate(screenPath("main"), { replace: true });
+  }, [routerLocation.key, revealedPrizes.length, pendingRevealKey, paymentRecoveryBusy]);
+
+  // 안드로이드 하드웨어 뒤로가기: 개봉 중에는 무시하고, 그 외에는 기본 동작(뒤로/앱 종료)을 그대로 수행한다.
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform() || !Capacitor.isPluginAvailable("App")) return;
+    const listener = CapacitorApp.addListener("backButton", ({ canGoBack }) => {
+      if (pendingRevealKeyRef.current || currentScreen.current === "reveal") return;
+      if (canGoBack) window.history.back();
+      else void CapacitorApp.exitApp();
+    });
+    return () => { void listener.then(handle => handle.remove()); };
+  }, []);
+
+  // 로그인 상태에서 서버에 개봉하지 않은 구매가 있으면 (앱 재실행·새로고침·기기 변경) 개봉 화면으로 이어서 보여준다.
+  const unopenedCheckedFor = useRef<string | null>(null);
+  useEffect(() => {
+    const email = user?.email;
+    if (!email || unopenedCheckedFor.current === email || pendingRevealKey) return;
+    if (activePayment.current || readPaymentRecovery() || readUnopenedKujiOrder()) return;
+    if (isAuthCallback || isPublicReadOnly || screen === "support" || screen === "paymentReturn" || screen === "reveal") return;
+    unopenedCheckedFor.current = email;
+    const requestAuthVersion = authVersion.current;
+    fetchUnopenedDraws().then(groups => {
+      if (!mounted.current || requestAuthVersion !== authVersion.current || pendingRevealKeyRef.current || groups.length === 0) return;
+      const group = groups[0];
+      setRevealedPrizes(group.results.map(mapKujiItemToPrize));
+      setSelectedAnime(null);
+      enterReveal(group.requestKey, true);
+      toast.info("개봉하지 않은 구매가 있어 이어서 개봉합니다.");
+    }).catch(error => console.warn("미개봉 구매 확인 실패", error));
+  }, [user?.email, screen]);
+
   const handleKujiReveal = async (kujiIndices: number[]) => {
     if (!selectedAnime || !user || kujiIndices.length === 0 || pointDrawPending.current) return;
     pointDrawPending.current = true;
 
     try {
       // 1. Call the real draw API with POINT payment type
+      if (!drawRequestId.current) drawRequestId.current = uuidv4();
       const response = await drawKuji(Number(selectedAnime.id), {
         count: kujiIndices.length,
-        paymentType: "POINT"
+        paymentType: "POINT",
+        requestId: drawRequestId.current,
       });
+      drawRequestId.current = null; // 결제 완료: 다음 구매는 새 요청
 
       // 2. Map backend results (KujiItemResponse) to frontend prizes structure
       const prizes: Prize[] = response.results.map(mapKujiItemToPrize);
@@ -948,7 +1018,7 @@ async function handleRefresh() {
         c.id === updatedAnime.id ? updatedAnime : c
       ));
 
-      setScreen("reveal");
+      enterReveal(response.requestKey ?? null, false);
     } catch (error: any) {
       console.error("Failed to draw kuji:", error);
       sonnerToast.error(error.message || "추첨 중 오류가 발생했습니다.");
@@ -960,6 +1030,17 @@ async function handleRefresh() {
   const handleRevealComplete = async (
     destination: "winning" | "detail" = "winning",
   ) => {
+    // 서버 기록이 끝난 뒤에만 다음 미개봉 확인을 허용한다 (실패 시 다음 진입 때 다시 개봉 화면으로 복원)
+    const openedKey = pendingRevealKeyRef.current;
+    setPendingRevealKey(null);
+    if (openedKey) {
+      try {
+        await markDrawsOpened(openedKey);
+        unopenedCheckedFor.current = null;
+      } catch (error) {
+        console.warn("개봉 완료 기록 실패", error);
+      }
+    }
     if (revealedOrder.current) clearUnopenedKujiOrder(revealedOrder.current);
     revealedOrder.current = null;
     const completionVersion = ++paymentRequestVersion.current;
@@ -1010,10 +1091,10 @@ async function handleRefresh() {
     // Go to destination
     if (!isCurrent()) return;
     if (destination === "winning" || !selectedAnime) {
-      setScreen("winning");
+      navigate(screenPath("winning"), { replace: true });
       setSelectedAnime(null);
     } else {
-      setScreen("detail");
+      navigate(`/detail?boardId=${selectedAnime.id}`, { replace: true });
     }
 
     setRevealedPrizes([]);
