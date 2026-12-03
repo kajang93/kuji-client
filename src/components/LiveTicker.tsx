@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Pause, Play } from 'lucide-react';
 import OverflowMarquee from './OverflowMarquee';
+import AppButton from './AppButton';
 import { Zap } from './icons';
 import { fetchRecentDrawHistory } from '../api/kuji';
 import { BASE_URL } from '../api/axiosInstance';
@@ -66,13 +67,13 @@ export default function LiveTicker() {
   };
 
   return (
-    <div className="h-12 bg-slate-900/80 backdrop-blur-md border-b border-white/5 flex items-center px-3 relative w-full min-w-0 z-20">
+    <div className="h-14 flex items-center gap-1 px-2 relative w-full min-w-0">
       <div className="flex items-center gap-1.5 text-xs font-bold text-amber-400 shrink-0 mr-3">
         <Zap className="w-3.5 h-3.5 fill-amber-400" />
         <span className="hidden sm:inline uppercase tracking-wider">LIVE WINNINGS</span>
       </div>
 
-      <OverflowMarquee className="flex-1 text-xs text-slate-300 leading-6" label="실시간 당첨 소식" paused={paused} speed={32}>
+      <OverflowMarquee className="flex-1 text-[13px] text-slate-300 leading-6" label="실시간 당첨 소식" paused={paused} speed={32}>
         {winnings.length === 0 ? (
           <span className="text-slate-400">아직 당첨 소식이 없어요. 첫 번째 주인공이 되어보세요! 🎉</span>
         ) : (
@@ -90,10 +91,9 @@ export default function LiveTicker() {
         )}
       </OverflowMarquee>
 
-      <button type="button" onClick={() => setPaused(value => !value)} aria-label={paused ? '당첨 소식 흐르기 재생' : '당첨 소식 흐르기 일시정지'}
-        className="ml-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-300 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-sky-300">
+      <AppButton variant="quiet" onClick={() => setPaused(value => !value)} aria-label={paused ? '당첨 소식 흐르기 재생' : '당첨 소식 흐르기 일시정지'} className="app-icon-button">
         {paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
-      </button>
+      </AppButton>
     </div>
   );
 }

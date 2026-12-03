@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import MainScreen from "./components/MainScreen";
+import AppButton from "./components/AppButton";
 import AnimeList from "./components/AnimeListFixed";
 import PrizeDetail from "./components/PrizeDetail";
 import KujiSelection from "./components/KujiSelection";
@@ -1296,18 +1297,19 @@ async function handleRefresh() {
     && !["reveal", "login", "communityWrite", "communityDetail", "businessRegister", "businessProductEdit", "businessDashboard", "businessProducts"].includes(screen);
 
   return (
-    <div className="h-full flex flex-col bg-gradient-to-b from-slate-900 via-indigo-950 to-slate-900 overflow-hidden w-full relative">
+    <div className="app-shell h-full flex flex-col bg-gradient-to-b from-slate-900 via-indigo-950 to-slate-900 overflow-hidden w-full relative">
       {(showTicker || showMenu) && (
-        <div aria-label="앱 상단 메뉴" className="relative z-30 flex h-12 shrink-0 items-center justify-end bg-slate-900/80">
+        <div aria-label="앱 상단 메뉴" className="app-toolbar">
           {showTicker && <div className="min-w-0 flex-1"><LiveTicker /></div>}
-          {showMenu && <button
+          {showMenu && <AppButton
+            variant="quiet"
             aria-label="메뉴 열기"
             aria-expanded={isSidebarOpen}
             onClick={() => setIsSidebarOpen(true)}
-            className="mx-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-500 text-white hover:bg-blue-600 transition-colors"
+            className="app-icon-button"
           >
             <Menu className="h-5 w-5" />
-          </button>}
+          </AppButton>}
         </div>
       )}
 
@@ -1646,6 +1648,7 @@ async function handleRefresh() {
       {user?.type === "business" ? (
         <BusinessSidebar
           isOpen={isSidebarOpen}
+          currentScreen={screen}
           onClose={() => setIsSidebarOpen(false)}
           user={{ ...user, type: "business" }}
           onLogout={handleLogout}
@@ -1657,6 +1660,7 @@ async function handleRefresh() {
       ) : user?.type === "admin" ? (
         <AdminSidebar
           isOpen={isSidebarOpen}
+          currentScreen={screen}
           onClose={() => setIsSidebarOpen(false)}
           user={{ ...user, type: "admin" }}
           onLogout={handleLogout}
@@ -1668,6 +1672,7 @@ async function handleRefresh() {
       ) : (
         <Sidebar
           isOpen={isSidebarOpen}
+          currentScreen={screen}
           onClose={() => setIsSidebarOpen(false)}
           user={user ? { ...user, type: "social" } : null}
           onLogout={handleLogout}

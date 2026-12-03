@@ -2,6 +2,7 @@
 @import 'tailwindcss' source(none);
 @import 'tw-animate-css';
 @import './styles/globals.css';
+@import './styles/appUi.css';
 @source './**/*.{js,ts,jsx,tsx}';
 
 /* 실제 표시 영역보다 긴 소식·금액만 일정한 속도로 흐르게 합니다. */

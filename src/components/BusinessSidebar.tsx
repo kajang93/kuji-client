@@ -1,9 +1,11 @@
 import { motion, AnimatePresence } from './motion';
 import { X, Package, PlusCircle, Truck, User, Settings as SettingsIcon, LogOut, MessageSquare } from './icons';
 import { SidebarServiceInfo } from './PolicyContent';
+import AppButton from './AppButton';
 
 type BusinessSidebarProps = {
   isOpen: boolean;
+  currentScreen?: string;
   onClose: () => void;
   user: { name: string; email: string; type: 'social' | 'business' } | null;
   onLogout: () => void;
@@ -11,7 +13,7 @@ type BusinessSidebarProps = {
   newInquiriesCount?: number;
 };
 
-export default function BusinessSidebar({ isOpen, onClose, user, onLogout, onNavigate, newInquiriesCount }: BusinessSidebarProps) {
+export default function BusinessSidebar({ isOpen, currentScreen, onClose, user, onLogout, onNavigate, newInquiriesCount }: BusinessSidebarProps) {
   const menuItems = [
     { id: 'businessDashboard' as const, icon: SettingsIcon, label: '대시보드', color: 'from-teal-500 to-teal-600' },
     { id: 'businessProducts' as const, icon: Package, label: '등록된 상품 조회', color: 'from-blue-500 to-blue-600' },
@@ -53,14 +55,14 @@ export default function BusinessSidebar({ isOpen, onClose, user, onLogout, onNav
             {/* Header */}
             <div className="shrink-0 p-4 pt-[max(1rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] border-b border-white/20">
               <div className="flex items-center justify-between mb-4">
-                <h2 className="text-2xl text-white">사업자 메뉴</h2>
-                <button
+                <h2 className="text-xl font-semibold text-white">사업자 메뉴</h2>
+                <AppButton variant="quiet"
                   onClick={onClose}
                   aria-label="사업자 메뉴 닫기"
-                  className="p-2 hover:bg-white/10 rounded-full transition-colors"
+                  className="app-icon-button"
                 >
                   <X className="w-6 h-6 text-white" />
-                </button>
+                </AppButton>
               </div>
 
               {/* User Info */}
@@ -94,9 +96,10 @@ export default function BusinessSidebar({ isOpen, onClose, user, onLogout, onNav
                       animate={{ opacity: 1, x: 0 }}
                       transition={{ delay: index * 0.05 }}
                       onClick={() => handleMenuClick(item.id)}
-                      className={`w-full flex items-center gap-3 p-3 rounded-xl bg-gradient-to-r ${item.color} hover:opacity-90 transition-all shadow-lg hover:shadow-xl group`}
+                      aria-current={currentScreen === item.id ? 'page' : undefined}
+                      className="app-menu-item group"
                     >
-                      <div className="p-1.5 bg-white/20 rounded-lg group-hover:bg-white/30 transition-colors">
+                      <div className={`p-1.5 rounded-lg bg-gradient-to-br ${item.color}`}>
                         <Icon className="w-5 h-5 text-white" />
                       </div>
                       <span className="text-white">{item.label}</span>
