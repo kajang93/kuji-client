@@ -7,7 +7,6 @@ import { ImageWithFallback } from './figma/ImageWithFallback';
 import { Ticket, ChevronRight } from './icons';
 import { SidebarServiceInfo } from './PolicyContent';
 import AppButton from './AppButton';
-import { trackFunnelEvent } from '../utils/funnelAnalytics';
 import type { Banner } from '../shared-types';
 
 type MainScreenProps = {
@@ -22,7 +21,6 @@ const MainScreen: FC<MainScreenProps> = ({ onStart, onExperience, banners }) => 
   const [paused, setPaused] = useState(false);
   const reducedMotion = useReducedMotion() ?? false;
   const bannerIndex = currentIndex % Math.max(activeBanners.length, 1);
-  useEffect(() => { trackFunnelEvent('LANDING_VIEW'); }, []);
 
   useEffect(() => {
     if (activeBanners.length <= 1 || paused || reducedMotion) return;

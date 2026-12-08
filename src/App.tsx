@@ -73,6 +73,9 @@ import { useScreen, screenPath } from "./hooks/useScreen";
 
 export default function App() {
 
+  // 체험·상품 링크로 바로 들어온 방문도 같은 세션의 방문 집계에 포함한다.
+  useEffect(() => { trackFunnelEvent('LANDING_VIEW'); }, []);
+
   const [screen, setScreen] = useScreen();
   const navigate = useNavigate();
   const routerLocation = useLocation();

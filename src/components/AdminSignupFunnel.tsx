@@ -5,7 +5,7 @@ import { fetchSignupFunnel, type FunnelReport } from '../api/funnel';
 import type { FunnelEvent } from '../utils/funnelAnalytics';
 
 const stages: [FunnelEvent, string][] = [
-  ['LANDING_VIEW', '홈 진입'], ['VIEW_ITEM_LIST', '상품 목록'], ['VIEW_ITEM', '상품 상세'],
+  ['LANDING_VIEW', '서비스 방문'], ['VIEW_ITEM_LIST', '상품 목록'], ['VIEW_ITEM', '상품 상세'],
   ['AUTH_VIEW', '로그인 화면'], ['SIGNUP_VIEW', '가입 폼'], ['SIGNUP_START', '가입 입력 시작'],
   ['SMS_SEND_ACCEPTED', '문자 발송 요청 수락'], ['PHONE_VERIFIED', '휴대폰 인증 성공'],
   ['SIGNUP_SUBMITTED', '가입 제출'], ['SIGNUP_COMPLETED', '브라우저 가입 완료 보고'],
