@@ -99,10 +99,10 @@
   #root {
     width: 100%;
     max-width: 480px; /* 스마트폰 최대 너비 제한 */
+    /* body가 position:fixed; inset:0 이므로 100%가 실제 화면 크기다.
+       100dvh는 iOS 홈 화면 앱에서 상태바 높이만큼 짧게 계산돼 하단에 빈 띠가 생긴다. */
     height: 100%;
-    height: 100dvh;
     min-height: 0;
-    max-height: 100dvh;
     box-sizing: border-box; /* safe-area padding 을 높이에 포함해 화면 밖으로 넘치지 않게 함 */
     overflow: hidden;
     margin: 0 auto;
