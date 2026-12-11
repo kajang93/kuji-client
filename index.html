@@ -13,11 +13,13 @@
       <style>.js #root>.seo{display:none}</style>
       <!-- iOS 홈 화면 앱(상태바 투명)은 화면 높이를 상태바만큼 짧게 알려 하단에 빈 띠가 생긴다. 실제 화면 높이로 맞춘다 -->
       <script>(function(){var r=document.documentElement;function f(){if(navigator.standalone!==true)return;var full=innerHeight>=innerWidth?screen.height:screen.width;var gap=full-innerHeight;if(gap>0&&gap<120)r.style.setProperty('--app-height',full+'px');else r.style.removeProperty('--app-height')}f();addEventListener('resize',f);addEventListener('orientationchange',f)})()</script>
+      <!-- 임시 진단: 홈 화면 앱의 화면 크기 수치를 서버 접속 기록으로 남긴다 (개인정보 없음, 원인 확인 후 삭제) -->
+      <script>addEventListener('load',function(){if(navigator.standalone!==true)return;setTimeout(function(){var d=document.createElement('div');d.style.cssText='position:fixed;top:0;left:0;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);visibility:hidden';document.body.appendChild(d);var cs=getComputedStyle(d),root=document.getElementById('root'),q={v:'bodyfix',ih:innerHeight,iw:innerWidth,sh:screen.height,sw:screen.width,ah:screen.availHeight,vv:window.visualViewport?Math.round(visualViewport.height):-1,ch:document.documentElement.clientHeight,bh:Math.round(document.body.getBoundingClientRect().height),rh:root?Math.round(root.getBoundingClientRect().height):-1,rb:root?Math.round(root.getBoundingClientRect().bottom):-1,st:cs.paddingTop,sb:cs.paddingBottom,var:document.documentElement.style.getPropertyValue('--app-height')||'none'};d.remove();new Image().src='/__viewport-diag?'+new URLSearchParams(q)},1500)})</script>
       <meta name="theme-color" content="#1d4391">
       <link rel="icon" href="/app-icon.png?v=5" />
       <link rel="apple-touch-icon" href="/app-icon.png?v=5" />
       <link rel="manifest" href="/manifest.webmanifest?v=5" />
-      <style>html, body { height: 100%; margin: 0; } #root { height: 100%; }</style>
+      <style>html, body { height: 100%; margin: 0; } body { height: var(--app-height, 100%); } #root { height: 100%; }</style>
     </head>
 
     <body>
