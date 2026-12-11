@@ -71,6 +71,22 @@ import {
 
 import { useScreen, screenPath } from "./hooks/useScreen";
 
+// PG 결제창에서 돌아온 기록의 라우터 순번. 이 순번 이하로 뒤로 가면 다음 뒤로가기에 PG 결제창이 다시 열린다.
+const PG_RETURN_INDEX_KEY = "pg_return_history_index";
+
+function isAtPgReturnBoundary(): boolean {
+  const saved = sessionStorage.getItem(PG_RETURN_INDEX_KEY);
+  if (saved === null) return false;
+  const index = window.history.state?.idx;
+  return typeof index !== "number" || index <= Number(saved);
+}
+
+// 새로 주소를 열고 들어온 방문이면 이전 결제의 복귀 지점 기록을 지운다 (새로고침·앞뒤 이동은 유지).
+function clearStalePgReturnIndex(isPaymentReturn: boolean) {
+  const navigation = performance.getEntriesByType?.("navigation")[0] as PerformanceNavigationTiming | undefined;
+  if (!isPaymentReturn && navigation?.type === "navigate") sessionStorage.removeItem(PG_RETURN_INDEX_KEY);
+}
+
 export default function App() {
 
   // 체험·상품 링크로 바로 들어온 방문도 같은 세션의 방문 집계에 포함한다.
@@ -285,6 +301,8 @@ async function handleRefresh() {
     const sharedPostId = Number(urlParams.get("postId"));
     const sharedBoardId = parseBoardId(urlParams.get("boardId"));
 
+    clearStalePgReturnIndex(payment !== null || pointCharge !== null);
+
     // 포트원은 결제가 실패하거나 취소되면 복귀 주소에 code·message 를 붙인다.
     const paymentFailed = urlParams.get("code") !== null;
     if (payment !== null) {
@@ -343,6 +361,11 @@ async function handleRefresh() {
   }, []);
 
   const handlePaymentReturn = (kind: PaymentKind, orderId: string | null, callback?: { paymentKey: string; amount: string }) => {
+    // 이 기록 바로 앞은 PG 결제창이다. 위치를 기억해 두고 이보다 뒤로 가지 못하게 한다.
+    const returnIndex = window.history.state?.idx;
+    sessionStorage.setItem(PG_RETURN_INDEX_KEY, String(typeof returnIndex === "number" ? returnIndex : 0));
+    // 결제 키가 담긴 주소를 정리하되 라우터 기록 정보(idx)는 남긴다.
+    window.history.replaceState(window.history.state, document.title, window.location.pathname);
     setViewingRecoveryHistory(false);
     setScreen("paymentReturn");
     try {
@@ -354,8 +377,6 @@ async function handleRefresh() {
       void recoverPayment(recovery);
     } catch {
       setPaymentRecoveryMessage("결제 정보를 확인하지 못했습니다. 추가 결제 없이 고객센터에 문의해 주세요.");
-    } finally {
-      window.history.replaceState({}, document.title, window.location.pathname);
     }
   };
 
@@ -935,9 +956,19 @@ async function handleRefresh() {
   // 화면 이동은 지연 반영(transition)되므로 개봉 완료 직후의 일시적인 빈 상태에서는 발동하지 않게 POP일 때만 처리한다.
   useEffect(() => {
     if (navigationType !== "POP" || !hadRevealSession.current || screen !== "reveal" || revealedPrizes.length > 0 || pendingRevealKey) return;
-    if (activePayment.current || paymentRecoveryBusy) return;
+    if (activePayment.current || paymentRecoveryBusy || isAtPgReturnBoundary()) return;
     navigate(screenPath("main"), { replace: true });
   }, [routerLocation.key, revealedPrizes.length, pendingRevealKey, paymentRecoveryBusy]);
+
+  // PG 결제창에서 돌아온 뒤에는 어떤 뒤로가기로도 결제창 기록까지 돌아가지 않게, 복귀 지점에 닿으면 현재 화면을 다시 쌓는다.
+  useEffect(() => {
+    if (navigationType !== "POP" || !isAtPgReturnBoundary()) return;
+    if (pendingRevealKeyRef.current && revealedPrizes.length > 0) return; // 개봉 전 가드가 개봉 화면으로 되돌린다.
+    const target = screen === "reveal" && revealedPrizes.length === 0
+      ? screenPath("main")
+      : `${routerLocation.pathname}${routerLocation.search}`;
+    navigate(target);
+  }, [routerLocation.key]);
 
   // 안드로이드 하드웨어 뒤로가기: 개봉 중에는 무시하고, 그 외에는 기본 동작(뒤로/앱 종료)을 그대로 수행한다.
   useEffect(() => {
