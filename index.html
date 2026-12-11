@@ -11,6 +11,8 @@
       <!-- 자바스크립트가 실행되는 브라우저에서는 심사·검색용 정적 안내를 앱이 뜰 때까지 숨긴다 -->
       <script>document.documentElement.classList.add("js")</script>
       <style>.js #root>.seo{display:none}</style>
+      <!-- iOS 홈 화면 앱(상태바 투명)은 화면 높이를 상태바만큼 짧게 알려 하단에 빈 띠가 생긴다. 실제 화면 높이로 맞춘다 -->
+      <script>(function(){var r=document.documentElement;function f(){if(navigator.standalone!==true)return;var full=innerHeight>=innerWidth?screen.height:screen.width;var gap=full-innerHeight;if(gap>0&&gap<120)r.style.setProperty('--app-height',full+'px');else r.style.removeProperty('--app-height')}f();addEventListener('resize',f);addEventListener('orientationchange',f)})()</script>
       <meta name="theme-color" content="#1d4391">
       <link rel="icon" href="/app-icon.png?v=5" />
       <link rel="apple-touch-icon" href="/app-icon.png?v=5" />

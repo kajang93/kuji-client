@@ -117,9 +117,9 @@ export default function PrizeDetail({ anime, onBack, onPurchase, onExperience, o
   };
 
   return (
-    <div className="min-h-full pb-44 pt-[160px]">
-      {/* Header - Fixed Position */}
-      <div className="fixed top-0 left-0 right-0 z-30 bg-gradient-to-r from-purple-900 to-blue-900 border-b-2 border-cyan-400/50 shadow-lg pt-[env(safe-area-inset-top)] pb-0">
+    <div className="min-h-full pb-44">
+      {/* 공통 상단 바 아래 스크롤 영역 맨 위에 붙는 헤더 (fixed면 공통 상단 바에 가려진다) */}
+      <div className="sticky top-0 z-20 bg-gradient-to-r from-purple-900 to-blue-900 border-b-2 border-cyan-400/50 shadow-lg">
         <div className="flex items-center justify-between p-4 max-w-md mx-auto w-full">
           <button
             onClick={onBack}
