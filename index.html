@@ -10,7 +10,12 @@
       <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
       <!-- 자바스크립트가 실행되는 브라우저에서는 심사·검색용 정적 안내를 앱이 뜰 때까지 숨긴다 -->
       <script>document.documentElement.classList.add("js")</script>
-      <style>.js #root>.seo{display:none}</style>
+      <style>.js #root>.seo{display:none}
+      /* 앱 파일을 받는 동안 빈 화면 대신 로고와 로딩 표시를 보여준다 (앱이 뜨면 #root 내용이 바뀌어 사라짐) */
+      .js #root:has(>.seo:only-child){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px}
+      .js #root:has(>.seo:only-child)::before{content:"오시쿠지";color:#fff;font:700 32px/1.2 -apple-system,"Apple SD Gothic Neo",sans-serif;letter-spacing:-.02em}
+      .js #root:has(>.seo:only-child)::after{content:"";width:28px;height:28px;border-radius:50%;border:3px solid #ffffff33;border-top-color:#67e8f9;animation:boot-spin .8s linear infinite}
+      @keyframes boot-spin{to{transform:rotate(360deg)}}</style>
       <!-- iOS 홈 화면 앱(상태바 투명)은 화면 높이를 상태바만큼 짧게 알려 하단에 빈 띠가 생긴다. 실제 화면 높이로 맞춘다 -->
       <script>(function(){var r=document.documentElement;window.__appHeightCalls=0;function f(){if(navigator.standalone!==true)return;window.__appHeightCalls++;var full=innerHeight>=innerWidth?screen.height:screen.width;var gap=full-innerHeight;window.__appHeightGap=gap;if(gap>=0&&gap<120)r.style.setProperty('--app-height',full+'px');else r.style.removeProperty('--app-height')}f();addEventListener('resize',f);addEventListener('orientationchange',f)})()</script>
       <!-- 임시 진단: 홈 화면 앱의 화면 크기 수치를 서버 접속 기록으로 남긴다 (개인정보 없음, 원인 확인 후 삭제) -->
@@ -19,7 +24,7 @@
       <link rel="icon" href="/app-icon.png?v=5" />
       <link rel="apple-touch-icon" href="/app-icon.png?v=5" />
       <link rel="manifest" href="/manifest.webmanifest?v=5" />
-      <style>html, body { height: 100%; margin: 0; } body { height: var(--app-height, 100%); } #root { height: 100%; }</style>
+      <style>html, body { height: 100%; margin: 0; background: #1d4391; } body { height: var(--app-height, 100%); } #root { height: 100%; }</style>
     </head>
 
     <body>
