@@ -79,9 +79,10 @@ let logoutRequest: Promise<void> | null = null;
 
 // 리프레시 토큰은 쓸 때마다 새로 바뀌므로(회전), 여러 탭이 동시에 갱신하면 서로를 로그아웃시킬 수 있다.
 // 브라우저 잠금(Web Locks)으로 탭 사이의 갱신을 한 번에 하나씩만 진행한다.
+type LockManagerLike = { request: <R>(name: string, callback: () => Promise<R>) => Promise<R> };
 const withRefreshLock = <T,>(task: () => Promise<T>): Promise<T> => {
-  const locks = typeof navigator !== 'undefined' ? (navigator as Navigator & { locks?: { request: (name: string, cb: () => Promise<T>) => Promise<T> } }).locks : undefined;
-  return locks ? locks.request('kuji-token-refresh', task) : task();
+  const locks = typeof navigator !== 'undefined' ? (navigator as Navigator & { locks?: LockManagerLike }).locks : undefined;
+  return locks ? locks.request<T>('kuji-token-refresh', task) : task();
 };
 
 const refreshAccessToken = (options: { silent?: boolean } = {}): Promise<string> => {
