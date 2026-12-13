@@ -16,8 +16,8 @@
       .js #root:has(>.seo:only-child)::before{content:"오시쿠지";color:#fff;font:700 32px/1.2 -apple-system,"Apple SD Gothic Neo",sans-serif;letter-spacing:-.02em}
       .js #root:has(>.seo:only-child)::after{content:"";width:28px;height:28px;border-radius:50%;border:3px solid #ffffff33;border-top-color:#67e8f9;animation:boot-spin .8s linear infinite}
       @keyframes boot-spin{to{transform:rotate(360deg)}}</style>
-      <!-- iOS 홈 화면 앱(상태바 투명)은 화면 높이를 상태바만큼 짧게 알려 하단에 빈 띠가 생긴다. 실제 화면 높이로 맞춘다 -->
-      <script>(function(){var r=document.documentElement;function f(){if(navigator.standalone!==true)return;var full=innerHeight>=innerWidth?screen.height:screen.width;var gap=full-innerHeight;if(gap>=0&&gap<120)r.style.setProperty('--app-height',full+'px');else r.style.removeProperty('--app-height')}f();addEventListener('resize',f);addEventListener('orientationchange',f)})()</script>
+      <!-- iOS 홈 화면 앱(상태바 투명)은 화면 높이를 상태바만큼 짧게 알려 하단에 빈 띠가 생긴다. 앱이 화면 전체 너비로 떠 있으면 실행 시점의 보고값과 상관없이 실제 화면 높이로 맞춘다 -->
+      <script>(function(){var r=document.documentElement;function f(){if(navigator.standalone!==true)return;var p=innerHeight>=innerWidth;var full=p?screen.height:screen.width;var fullWidth=p?screen.width:screen.height;if(Math.abs(innerWidth-fullWidth)<2)r.style.setProperty('--app-height',full+'px');else r.style.removeProperty('--app-height')}f();['resize','orientationchange','pageshow','load'].forEach(function(e){addEventListener(e,f)});document.addEventListener('visibilitychange',f);setTimeout(f,300);setTimeout(f,1500)})()</script>
       <meta name="theme-color" content="#1d4391">
       <link rel="icon" href="/app-icon.png?v=5" />
       <link rel="apple-touch-icon" href="/app-icon.png?v=5" />
