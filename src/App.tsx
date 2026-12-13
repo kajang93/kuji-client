@@ -45,7 +45,7 @@ import BoardList from "./components/BoardList";
 import BoardDetail from "./components/BoardDetail";
 import BoardWrite from "./components/BoardWrite";
 import { fetchMyProfile, logout } from "./api/auth";
-import { getToken } from "./api/axiosInstance";
+import { getToken, setToken, clearToken } from "./api/axiosInstance";
 import { toggleWishlist, fetchMyWishlist } from "./api/wishlist";
 import { onForegroundMessage } from "./api/firebase";
 import { fetchSellerShippingList, completeShipping, updateTrackingInfo } from "./api/shipping";
@@ -564,8 +564,7 @@ async function handleRefresh() {
     } catch (error) {
       if (!mounted.current || requestAuthVersion !== authVersion.current) return;
       console.error("Session expired or invalid token:", error);
-      localStorage.removeItem("token");
-      sessionStorage.removeItem("token");
+      clearToken();
       setUser(null);
       // 세션이 무효인데 로그인 전제 화면에 머물러 있으면 빈 화면이 되므로 메인으로 복귀
       setScreen(prev =>
@@ -891,8 +890,7 @@ async function handleRefresh() {
       authVersion.current += 1;
       paymentRequestVersion.current += 1;
       paymentRequests.current.clear();
-      localStorage.setItem("token", token);
-      sessionStorage.removeItem("token");
+      setToken(token, true);
       const formattedUser = {
         memberId: userData.memberId,
         name: userData.nickname || userData.email,

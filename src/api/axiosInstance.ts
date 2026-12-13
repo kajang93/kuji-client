@@ -1,14 +1,45 @@
+import { Capacitor } from '@capacitor/core';
 import axios from 'axios';
 import { toast } from 'sonner';
 
-/**
- * 토큰 조회 헬퍼: localStorage → sessionStorage 순으로 확인
- * 로그인유지 체크 시 localStorage, 미체크 시 sessionStorage에 저장됨
- */
-export const getToken = (): string | null => {
-  const tokens = [localStorage.getItem('token'), sessionStorage.getItem('token')];
-  return tokens.find((token) => token && token !== 'undefined' && token !== 'null') || null;
+// ── 로그인 토큰 보관 ──
+// 웹에서는 액세스 토큰(30분)을 메모리에만 둔다. 브라우저 저장소에 두면 주입된 스크립트(XSS)가 읽어 갈 수 있기 때문이다.
+// 새로고침·새 탭에서는 자바스크립트가 읽을 수 없는 httpOnly 리프레시 쿠키로 조용히 새 토큰을 받는다.
+// 저장소에는 "로그인 유지 중"이라는 표시만 남긴다 (로그인 유지 체크 시 localStorage, 아니면 sessionStorage).
+// 앱(안드로이드·iOS)은 웹뷰의 교차 사이트 쿠키 제한 때문에 기존처럼 기기 저장소에 토큰을 둔다.
+const SESSION_FLAG = 'kuji_session';
+const isNativeApp = Capacitor.isNativePlatform();
+let memoryToken: string | null = null;
+
+const validToken = (value: string | null) => (value && value !== 'undefined' && value !== 'null' ? value : null);
+const legacyToken = () => validToken(localStorage.getItem('token')) || validToken(sessionStorage.getItem('token'));
+
+export const getToken = (): string | null => (isNativeApp ? legacyToken() : memoryToken);
+
+/** 로그인·토큰 갱신 후 토큰을 보관한다. remember 가 false 면 브라우저를 닫을 때 로그인 유지 표시도 사라진다. */
+export const setToken = (token: string, remember = true): void => {
+  if (isNativeApp) {
+    (remember ? sessionStorage : localStorage).removeItem('token');
+    (remember ? localStorage : sessionStorage).setItem('token', token);
+    return;
+  }
+  memoryToken = token;
+  localStorage.removeItem('token');
+  sessionStorage.removeItem('token');
+  (remember ? sessionStorage : localStorage).removeItem(SESSION_FLAG);
+  (remember ? localStorage : sessionStorage).setItem(SESSION_FLAG, '1');
 };
+
+/** 로그아웃·세션 만료 시 토큰과 로그인 유지 표시를 모두 지운다. */
+export const clearToken = (): void => {
+  memoryToken = null;
+  for (const storage of [localStorage, sessionStorage]) {
+    storage.removeItem('token');
+    storage.removeItem(SESSION_FLAG);
+  }
+};
+
+const rememberedSession = () => localStorage.getItem(SESSION_FLAG) === '1';
 
 // Auto-detect environment: DEV uses proxy (empty string), PROD uses real domain
 export const BASE_URL = import.meta.env.DEV ? '' : 'https://kujishop.shop';
@@ -46,29 +77,50 @@ axiosInstance.interceptors.request.use((config) => {
 let refreshRequest: Promise<string> | null = null;
 let logoutRequest: Promise<void> | null = null;
 
-const refreshAccessToken = (): Promise<string> => {
+// 리프레시 토큰은 쓸 때마다 새로 바뀌므로(회전), 여러 탭이 동시에 갱신하면 서로를 로그아웃시킬 수 있다.
+// 브라우저 잠금(Web Locks)으로 탭 사이의 갱신을 한 번에 하나씩만 진행한다.
+const withRefreshLock = <T,>(task: () => Promise<T>): Promise<T> => {
+  const locks = typeof navigator !== 'undefined' ? (navigator as Navigator & { locks?: { request: (name: string, cb: () => Promise<T>) => Promise<T> } }).locks : undefined;
+  return locks ? locks.request('kuji-token-refresh', task) : task();
+};
+
+const refreshAccessToken = (options: { silent?: boolean } = {}): Promise<string> => {
   if (!refreshRequest) {
-    refreshRequest = axios.post<string | { token?: string }>(
+    const remember = isNativeApp ? Boolean(validToken(localStorage.getItem('token'))) : rememberedSession();
+    refreshRequest = withRefreshLock(() => axios.post<string | { token?: string }>(
       `${import.meta.env.VITE_API_BASE_URL || BASE_URL}/api/members/refresh`,
       {},
       { withCredentials: true },
-    ).then(({ data }) => {
+    )).then(({ data }) => {
       const token = typeof data === 'string' ? data : data.token;
       if (!token) throw new Error('로그인 토큰을 갱신하지 못했습니다.');
-      const localToken = localStorage.getItem('token');
-      const storage = localToken && localToken === getToken() ? localStorage : sessionStorage;
-      storage.setItem('token', token);
+      setToken(token, remember);
       return token;
     }).catch((error) => {
-      localStorage.removeItem('token');
-      sessionStorage.removeItem('token');
-      toast.error('로그인이 만료되었습니다. 다시 로그인해주세요.');
+      clearToken();
+      if (!options.silent) toast.error('로그인이 만료되었습니다. 다시 로그인해주세요.');
       throw error;
     }).finally(() => {
       refreshRequest = null;
     });
   }
   return refreshRequest;
+};
+
+/**
+ * 앱 시작 시 한 번 호출한다. 로그인 유지 표시가 있으면 리프레시 쿠키로 새 액세스 토큰을 받아 메모리에 둔다.
+ * 예전 버전이 저장소에 남긴 토큰은 메모리로 옮기고 저장소에서 지운다.
+ */
+export const restoreSession = async (): Promise<void> => {
+  if (isNativeApp) return;
+  const legacy = legacyToken();
+  if (legacy) {
+    const remember = Boolean(validToken(localStorage.getItem('token')));
+    setToken(legacy, remember);
+    return;
+  }
+  if (localStorage.getItem(SESSION_FLAG) !== '1' && sessionStorage.getItem(SESSION_FLAG) !== '1') return;
+  await refreshAccessToken({ silent: true }).catch(() => undefined);
 };
 
 // 갱신 중인 요청을 먼저 마친 뒤 서버 세션을 폐기해 토큰이 다시 저장되는 경쟁을 막습니다.
@@ -88,8 +140,7 @@ export const logoutSession = (): Promise<void> => {
         await refreshAccessToken();
         await requestLogout();
       }
-      localStorage.removeItem('token');
-      sessionStorage.removeItem('token');
+      clearToken();
       localStorage.removeItem('fcm_token');
     })().finally(() => {
       logoutRequest = null;

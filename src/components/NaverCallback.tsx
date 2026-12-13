@@ -1,3 +1,4 @@
+import { setToken } from '../api/axiosInstance';
 import { useEffect, useRef, useState } from "react";
 import SocialConsent, { type SocialAgreements } from "./SocialConsent";
 import { motion } from "./motion";
@@ -19,8 +20,7 @@ export default function NaverCallback({
   const [submitting, setSubmitting] = useState(false);
 
   const finishLogin = async (token: string) => {
-    localStorage.setItem("token", token);
-    sessionStorage.removeItem("token");
+    setToken(token, true);
     const userData = await fetchMyProfile();
     onLoginSuccess(token, userData);
   };

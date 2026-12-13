@@ -1,3 +1,4 @@
+import { setToken, clearToken } from '../api/axiosInstance';
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from './motion';
 import { ChevronLeft, Mail, Building2, Users, X, Ticket } from './icons';
@@ -157,13 +158,7 @@ export default function Login({ onLogin, onBack }: LoginProps) {
       
       // rememberMe 체크 여부에 따라 저장소 분기
       if (token) {
-        if (rememberMe) {
-          sessionStorage.removeItem('token');
-          localStorage.setItem('token', token);
-        } else {
-          localStorage.removeItem('token');
-          sessionStorage.setItem('token', token);
-        }
+        setToken(token, rememberMe);
       }
 
       // Fetch user info to get role and status
@@ -171,23 +166,20 @@ export default function Login({ onLogin, onBack }: LoginProps) {
       const userRole = userData.role || "USER";
 
       if (type === 'admin' && userRole !== 'ROLE_ADMIN' && userRole !== 'ADMIN') {
-        localStorage.removeItem('token');
-        sessionStorage.removeItem('token');
+        clearToken();
         toast.error('관리자 계정이 아닙니다.');
         return;
       }
 
       // Enforce login tab matches user role
       if (type === 'customer' && (userRole === 'ROLE_BUSINESS' || userRole === 'BIZ')) {
-        localStorage.removeItem('token');
-        sessionStorage.removeItem('token');
+        clearToken();
         toast.error('사업자 계정은 사업자 탭에서 로그인해주세요.');
         setIsLoading(false);
         return;
       }
       if (type === 'business' && !(userRole === 'ROLE_BUSINESS' || userRole === 'BIZ')) {
-        localStorage.removeItem('token');
-        sessionStorage.removeItem('token');
+        clearToken();
         toast.error('사업자 계정이 아닌 사용자입니다.');
         setIsLoading(false);
         return;
