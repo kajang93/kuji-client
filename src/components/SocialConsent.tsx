@@ -78,7 +78,7 @@ const SocialConsent: FC<{
         <p className="mt-3 text-xs leading-5 text-white/40">마케팅 정보 수신에 동의하지 않아도 서비스를 이용할 수 있으며, 설정에서 언제든 바꿀 수 있어요. 개인정보 제3자 제공(판매자 배송정보 전달)은 배송을 신청할 때 따로 동의를 받아요.</p>
       </main>
 
-      <footer className="sticky bottom-0 bg-slate-900 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3">
+      <footer className="sticky bottom-0 bg-slate-900 px-5 pb-[max(1.25rem,var(--app-safe-bottom))] pt-3">
         <button type="button" disabled={!requiredChecked || submitting} onClick={() => onSubmit(agreed)}
           className="w-full rounded-2xl bg-blue-500 py-4 font-bold text-white transition-colors hover:bg-blue-600 disabled:bg-white/15 disabled:text-white/40">
           {submitting ? '가입하는 중…' : '동의하고 가입하기'}
@@ -89,7 +89,7 @@ const SocialConsent: FC<{
         {viewing && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-end bg-black/60" onClick={() => setViewing(null)}>
             <motion.div initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-              className="max-h-[85%] w-full overflow-y-auto rounded-t-3xl bg-slate-900 px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-4" onClick={event => event.stopPropagation()}>
+              className="max-h-[85%] w-full overflow-y-auto rounded-t-3xl bg-slate-900 px-5 pb-[max(1.5rem,var(--app-safe-bottom))] pt-4" onClick={event => event.stopPropagation()}>
               <div className="mb-3 flex justify-end"><button type="button" onClick={() => setViewing(null)} aria-label="닫기" className="rounded-full p-2 hover:bg-white/10"><X className="h-5 w-5" /></button></div>
               <PolicyContent kind={viewing} audience="customer" />
               <button type="button" onClick={() => setViewing(null)} className="mt-6 w-full rounded-2xl bg-blue-500 py-3 font-bold">확인</button>

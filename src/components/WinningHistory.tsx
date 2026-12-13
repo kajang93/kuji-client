@@ -565,7 +565,7 @@ export default function WinningHistory({ onBack, onSelectPrizeOption, winningHis
             initial={{ y: 100 }}
             animate={{ y: 0 }}
             exit={{ y: 100 }}
-            className="fixed bottom-0 left-0 right-0 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] bg-slate-900/90 backdrop-blur-md border-t border-white/10 z-30"
+            className="fixed bottom-0 left-0 right-0 p-4 pb-[max(1rem,var(--app-safe-bottom))] bg-slate-900/90 backdrop-blur-md border-t border-white/10 z-30"
           >
             <div className="max-w-2xl mx-auto flex items-center gap-4">
               <div className="flex-1">
@@ -751,7 +751,7 @@ export default function WinningHistory({ onBack, onSelectPrizeOption, winningHis
         {showThirdPartyPolicy && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[60] flex items-end bg-black/60" onClick={() => setShowThirdPartyPolicy(false)}>
             <motion.div initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-              className="max-h-[85%] w-full overflow-y-auto rounded-t-3xl bg-slate-900 px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-4 text-white" onClick={event => event.stopPropagation()}>
+              className="max-h-[85%] w-full overflow-y-auto rounded-t-3xl bg-slate-900 px-5 pb-[max(1.5rem,var(--app-safe-bottom))] pt-4 text-white" onClick={event => event.stopPropagation()}>
               <div className="mb-3 flex justify-end"><button type="button" onClick={() => setShowThirdPartyPolicy(false)} aria-label="닫기" className="rounded-full p-2 hover:bg-white/10"><X className="h-5 w-5" /></button></div>
               <PolicyContent kind="thirdParty" audience="customer" />
               <button type="button" onClick={() => { setThirdPartyAgreed(true); setShowThirdPartyPolicy(false); }} className="mt-6 w-full rounded-2xl bg-blue-500 py-3 font-bold">동의하고 닫기</button>

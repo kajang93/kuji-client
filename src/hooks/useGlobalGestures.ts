@@ -49,8 +49,7 @@ export const useGlobalGestures = (
   returnToScreen: ScreenType | null,
 ) => {
   useEffect(() => {
-    let startX = 0;
-    let startY = 0;
+    let start: { x: number; y: number; id: number } | null = null;
 
     const handleBack = () => {
       if (screen === 'login') {
@@ -65,28 +64,38 @@ export const useGlobalGestures = (
     };
 
     const onTouchStart = (e: TouchEvent) => {
-      startX = e.touches[0].clientX;
-      startY = e.touches[0].clientY;
+      start = null;
+      if (e.defaultPrevented || e.touches.length !== 1 || screen === 'reveal') return;
+      // 쿠폰·슬라이더·입력창에서 시작한 손동작은 전역 뒤로가기가 가져가지 않는다.
+      if (e.target instanceof Element && e.target.closest('[data-gesture-owner], input, textarea, select, [contenteditable="true"], [role="slider"]')) return;
+      const touch = e.touches[0];
+      start = { x: touch.clientX, y: touch.clientY, id: touch.identifier };
     };
     const onTouchEnd = (e: TouchEvent) => {
-      const endX = e.changedTouches[0].clientX;
-      const endY = e.changedTouches[0].clientY;
-      const diffX = endX - startX;
-      const diffY = Math.abs(endY - startY);
+      const origin = start;
+      start = null;
+      if (!origin || e.defaultPrevented || e.touches.length) return;
+      const touch = Array.from(e.changedTouches).find(t => t.identifier === origin.id);
+      if (!touch) return;
+      const diffX = touch.clientX - origin.x;
+      const diffY = Math.abs(touch.clientY - origin.y);
 
       // 왼쪽 가장자리(50px)에서 시작해 오른쪽으로 70px 이상, 수직 움직임은 50px 이하일 때 뒤로가기
-      if (startX < 50 && diffX > 70 && diffY < 50) {
+      if (origin.x < 50 && diffX > 70 && diffY < 50) {
         handleBack();
       }
     };
+    const onTouchCancel = () => { start = null; };
 
     const attach = () => {
-      window.addEventListener('touchstart', onTouchStart);
-      window.addEventListener('touchend', onTouchEnd);
+      window.addEventListener('touchstart', onTouchStart, { passive: true });
+      window.addEventListener('touchend', onTouchEnd, { passive: true });
+      window.addEventListener('touchcancel', onTouchCancel, { passive: true });
     };
     const detach = () => {
       window.removeEventListener('touchstart', onTouchStart);
       window.removeEventListener('touchend', onTouchEnd);
+      window.removeEventListener('touchcancel', onTouchCancel);
     };
 
     attach();

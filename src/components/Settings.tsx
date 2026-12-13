@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from './motion';
-import { ChevronLeft, Bell, Vibrate, Volume2, Truck, Gift, X, Ticket } from './icons';
+import { Bell, Vibrate, Volume2, Truck, Gift, X, Ticket } from './icons';
+import AppPageHeader from './AppPageHeader';
 import { toast } from 'sonner';
 import { requestFirebaseToken } from '../api/firebase';
 import { openKakaoChannel } from '../constants/support';
@@ -145,22 +146,10 @@ export default function Settings({ onBack, user, settings, onUpdateSettings }: S
 
   return (
     <div className="min-h-full pb-6">
-      {/* Header */}
-      <div className="sticky top-0 z-20 bg-gradient-to-r from-slate-900 to-indigo-950 border-b-2 border-teal-400/50 shadow-lg">
-        <div className="flex items-center justify-between p-4">
-          <button
-            onClick={onBack}
-            className="p-2 bg-blue-500 rounded-full hover:bg-blue-600 transition-colors"
-          >
-            <ChevronLeft className="w-6 h-6 text-white" />
-          </button>
-          <h1 className="text-white text-xl text-center">설정</h1>
-          <div className="w-10" />
-        </div>
-      </div>
+      <AppPageHeader title="설정" onBack={onBack} />
 
       {/* Content */}
-      <div className="p-6 max-w-2xl mx-auto space-y-6">
+      <div className="app-page-content max-w-2xl mx-auto space-y-6">
 
         {/* 푸시 알림: 배송 출발·배송 완료만 기기 알림으로 보낸다 */}
         <section className="space-y-3">

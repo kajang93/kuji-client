@@ -3,7 +3,8 @@ import { motion } from './motion';
 import { ChevronLeft, Sparkles } from './icons';
 
 import { prepareKujiPayment } from '../api/kuji';
-import { isPaymentConfigured, requestPortOnePayment } from '../utils/portonePay';
+import { isPaymentConfigured, requestPortOnePayment, PAYMENT_CHANNELS, type PaymentChannelId } from '../utils/portonePay';
+import PaymentChannelPicker from './PaymentChannelPicker';
 import { readPaymentRecovery } from '../utils/paymentRecovery';
 import { playDrawHaptic } from '../utils/drawHaptics';
 import { useReducedMotion } from 'framer-motion';
@@ -24,6 +25,7 @@ type KujiSelectionProps = {
 export default function KujiSelection({ boardId, purchaseCount, pointsToUse, pricePerKuji, kujiStatus, hasLastPrize = false, lastPrizeAvailable = false, onConfirm, onBack }: KujiSelectionProps) {
   const [selectedKuji, setSelectedKuji] = useState<number[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [paymentChannel, setPaymentChannel] = useState<PaymentChannelId>(PAYMENT_CHANNELS[0]?.id ?? 'kpn');
   const processingRef = useRef(false);
   const reducedMotion = useReducedMotion();
 
@@ -105,6 +107,7 @@ export default function KujiSelection({ boardId, purchaseCount, pointsToUse, pri
           orderId: prepareRes.orderId,
           amount: prepareRes.amount,
           goodsName: prepareRes.boardTitle || "쿠지 뽑기",
+          channelId: paymentChannel,
         });
       } catch (error: any) {
         console.warn("Payment process aborted/error:", error);
@@ -400,8 +403,11 @@ export default function KujiSelection({ boardId, purchaseCount, pointsToUse, pri
       </div>
 
       {/* Fixed Confirm Button */}
-      <div className="pointer-events-none fixed bottom-0 left-0 right-0 z-40 bg-gradient-to-t from-slate-950 via-slate-950/95 to-transparent px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] pt-8 sm:px-6">
+      <div className="pointer-events-none fixed bottom-0 left-0 right-0 z-40 bg-gradient-to-t from-slate-950 via-slate-950/95 to-transparent px-4 pb-[calc(var(--app-safe-bottom)+1rem)] pt-8 sm:px-6">
         <div className="pointer-events-auto mx-auto max-w-xl">
+          {finalPrice > 0 && (
+            <PaymentChannelPicker value={paymentChannel} onChange={setPaymentChannel} disabled={isProcessing} />
+          )}
           <motion.button
             whileHover={{ scale: selectedKuji.length === purchaseCount && !isProcessing && !needsStockReview && !reducedMotion ? 1.02 : 1 }}
             whileTap={{ scale: selectedKuji.length === purchaseCount && !isProcessing && !needsStockReview && !reducedMotion ? 0.98 : 1 }}

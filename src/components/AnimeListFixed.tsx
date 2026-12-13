@@ -1,5 +1,7 @@
 import { ImageWithFallback } from './figma/ImageWithFallback';
-import { ChevronLeft, Heart } from './icons';
+import { Heart } from './icons';
+import AppButton from './AppButton';
+import AppPageHeader from './AppPageHeader';
 import { useEffect } from 'react';
 import { motion } from './motion';
 import type { AnimeCollection } from '@/shared-types';
@@ -24,26 +26,13 @@ export default function AnimeList({ collections, onSelect, onBack, onToggleWishl
 
   return (
     <div className="min-h-full">
-      {/* Header */}
-      <div className="sticky top-0 z-20 glass-panel border-b border-white/10 shadow-[0_4px_30px_rgba(0,0,0,0.5)]">
-        <div className="flex items-center p-4">
-          <button
-            onClick={onBack}
-            className="p-2 hover:bg-white/10 rounded-lg transition-colors backdrop-blur-md"
-          >
-            <ChevronLeft className="w-6 h-6 text-cyan-100" />
-          </button>
-          <h1 className="flex-1 text-center text-transparent bg-clip-text bg-gradient-to-r from-white via-cyan-100 to-white text-2xl font-bold tracking-widest uppercase mr-10 drop-shadow-md">
-            시리즈
-          </h1>
-        </div>
-      </div>
+      <AppPageHeader title="쿠지 둘러보기" onBack={onBack} backLabel="홈으로 돌아가기" />
 
       {/* Collection List */}
-      <div className="p-6 space-y-4">
+      <div className="app-page-content space-y-4">
         {loadState === 'loading' && <p role="status" className="rounded-2xl bg-slate-900 p-5 text-cyan-100">상품과 남은 수량을 불러오고 있어요.</p>}
-        {loadState === 'error' && <div role="alert" className="rounded-2xl border border-rose-300/20 bg-slate-900 p-5 text-rose-100"><p>상품 정보를 불러오지 못했어요.</p><button onClick={onRetry} className="mt-3 rounded-lg bg-rose-200/10 px-4 py-2">다시 불러오기</button></div>}
-        {loadState === 'ready' && !collections.length && <div className="rounded-2xl bg-slate-900 p-5 text-slate-300"><p>판매 상품을 준비하고 있어요.</p><p className="mt-2 text-sm text-slate-400">기다리는 동안 무료 가상 구매로 쿠지를 직접 뜯어보세요.</p>{onExperience && <button onClick={onExperience} className="mt-4 rounded-xl bg-amber-200 px-5 py-3 font-semibold text-slate-950">무료로 쿠지 체험하기</button>}</div>}
+        {loadState === 'error' && <div role="alert" className="rounded-2xl border border-rose-300/20 bg-slate-900 p-5 text-rose-100"><p>상품 정보를 불러오지 못했어요.</p><AppButton variant="secondary" onClick={onRetry} className="mt-4 w-full">다시 불러오기</AppButton></div>}
+        {loadState === 'ready' && !collections.length && <div className="rounded-2xl border border-white/10 bg-slate-900 p-5 text-slate-300"><p className="font-semibold">판매 상품을 준비하고 있어요.</p><p className="app-body-copy mt-2">기다리는 동안 무료 가상 구매로 쿠지를 직접 뜯어보세요.</p>{onExperience && <AppButton onClick={onExperience} className="mt-4 w-full">무료 쿠지 체험</AppButton>}</div>}
         {collections.map((anime, index) => {
           const isWishlisted = anime.isWished;
           

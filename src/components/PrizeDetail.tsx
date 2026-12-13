@@ -117,9 +117,9 @@ export default function PrizeDetail({ anime, onBack, onPurchase, onExperience, o
   };
 
   return (
-    <div className="min-h-full pb-44 pt-[160px]">
-      {/* Header - Fixed Position */}
-      <div className="fixed top-0 left-0 right-0 z-30 bg-gradient-to-r from-purple-900 to-blue-900 border-b-2 border-cyan-400/50 shadow-lg pt-[env(safe-area-inset-top)] pb-0">
+    <div className="min-h-full pb-44">
+      {/* 공통 상단 바 아래 스크롤 영역 맨 위에 붙는 헤더 (fixed면 공통 상단 바에 가려진다) */}
+      <div className="sticky top-0 z-20 bg-gradient-to-r from-purple-900 to-blue-900 border-b-2 border-cyan-400/50 shadow-lg">
         <div className="flex items-center justify-between p-4 max-w-md mx-auto w-full">
           <button
             onClick={onBack}
@@ -296,7 +296,7 @@ export default function PrizeDetail({ anime, onBack, onPurchase, onExperience, o
 
       {/* Fixed Purchase Section */}
       <div className="fixed bottom-0 left-0 right-0 z-40 bg-gradient-to-t from-purple-900 via-purple-900/98 to-purple-900/90 border-t border-white/10 shadow-2xl">
-        {viewOnly ? <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-center">
+        {viewOnly ? <div className="p-4 pb-[max(1rem,var(--app-safe-bottom))] text-center">
           <p className="mb-3 text-sm text-slate-300">{anime.previewOnly ? '화면 확인용 미리보기 · 실제 결제 불가' : '판매가 잠시 중지된 상품이에요 · 판매가 재개되면 바로 구매할 수 있어요'}</p>
           {/* 무료 체험은 미리보기 샘플에서만 연다. 실제 상품은 판매 재개 후 정상 구매 흐름(티켓 선택→결제→개봉→보관함→배송)을 탄다. */}
           {anime.previewOnly && onExperience && <button onClick={onExperience} className="w-full rounded-2xl bg-gradient-to-r from-amber-100 to-amber-300 px-5 py-4 font-semibold text-slate-950">무료 개봉 체험하기</button>}
@@ -307,7 +307,7 @@ export default function PrizeDetail({ anime, onBack, onPurchase, onExperience, o
               {activating ? '판매 시작하는 중…' : '관리자 · 이 상품 판매 시작하기'}
             </button>
           )}
-        </div> : <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-3">
+        </div> : <div className="p-4 pb-[max(1rem,var(--app-safe-bottom))] space-y-3">
           {/* Quantity Selector */}
           <div className="flex items-center justify-between bg-white/10 backdrop-blur-sm rounded-2xl px-6 py-3 border border-white/20">
             <span className="text-white/70">구매 수량</span>

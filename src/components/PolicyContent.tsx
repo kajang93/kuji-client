@@ -1,6 +1,8 @@
 // 가입·설정·공개 페이지에서 같은 운영정보와 정책 본문을 표시한다.
 import type { FC } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { KAKAO_CHANNEL_URL } from '../constants/support';
+import { APP_COPYRIGHT_YEAR, APP_DISPLAY_VERSION } from '../constants/appInfo';
 import {
   POLICY_OPERATOR, POLICY_REFERENCES, POLICY_SECTIONS, POLICY_TITLES, POLICY_UPDATED_AT,
   type PolicyAudience, type PolicyKind,
@@ -22,13 +24,22 @@ export const OperatorDisclosure: FC<{ compact?: boolean }> = ({ compact = false 
 );
 
 export const SidebarServiceInfo: FC = () => (
-  <div className="mt-4 space-y-3 border-t border-white/10 pt-4 text-left">
-    <OperatorDisclosure compact />
-    <nav aria-label="서비스 정책" className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-slate-300">
-      <a href="/terms" className="underline underline-offset-4 hover:text-white">이용약관</a>
-      <a href="/privacy" className="font-semibold underline underline-offset-4 hover:text-white">개인정보 처리방침</a>
-    </nav>
-  </div>
+  <details className="group border-t border-white/10 text-left text-slate-400">
+    <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-xs [&::-webkit-details-marker]:hidden">
+      이용 안내 · 사업자 정보
+      <ChevronDown aria-hidden="true" className="h-3.5 w-3.5 shrink-0 transition-transform group-open:rotate-180" />
+    </summary>
+    <div className="space-y-3 pb-3">
+      <nav aria-label="서비스 정책" className="flex flex-wrap gap-x-4 gap-y-3 text-xs text-slate-300">
+        <a href="/terms.html" className="underline underline-offset-4 hover:text-white">이용약관</a>
+        <a href="/privacy.html" className="font-semibold underline underline-offset-4 hover:text-white">개인정보 처리방침</a>
+        <a href="/refund.html" className="underline underline-offset-4 hover:text-white">환불 정책</a>
+        <a href="/terms.html#사업자정보" className="underline underline-offset-4 hover:text-white">사업자 정보</a>
+      </nav>
+      <OperatorDisclosure compact />
+      <p className="text-[10px]">오시쿠지 App {APP_DISPLAY_VERSION} · © {APP_COPYRIGHT_YEAR}</p>
+    </div>
+  </details>
 );
 
 const PolicyContent: FC<PolicyContentProps> = ({ kind, audience = 'all' }) => (

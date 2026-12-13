@@ -1,10 +1,11 @@
 import { motion } from './motion';
 import { X, Home, Bell, Calendar, MessageSquare, Users, LogOut, Shield, ImageIcon, TrendingUp, User } from './icons';
-import { APP_DISPLAY_VERSION } from '../constants/appInfo';
 import { SidebarServiceInfo } from './PolicyContent';
+import AppButton from './AppButton';
 
 type AdminSidebarProps = {
   isOpen: boolean;
+  currentScreen?: string;
   onClose: () => void;
   onNavigate: (screen: any) => void;
   onLogout: () => void;
@@ -12,7 +13,7 @@ type AdminSidebarProps = {
   newInquiriesCount?: number;
 };
 
-export default function AdminSidebar({ isOpen, onClose, onNavigate, onLogout, user, newInquiriesCount = 0 }: AdminSidebarProps) {
+export default function AdminSidebar({ isOpen, currentScreen, onClose, onNavigate, onLogout, user, newInquiriesCount = 0 }: AdminSidebarProps) {
   if (!isOpen) return null;
 
   const menuItems = [
@@ -53,13 +54,14 @@ export default function AdminSidebar({ isOpen, onClose, onNavigate, onLogout, us
         {/* Header */}
         <div className="p-5 pt-[max(1.25rem,env(safe-area-inset-top))] pr-[max(1.25rem,env(safe-area-inset-right))] border-b border-white/20">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-white text-xl">관리자 메뉴</h2>
-            <button
+            <h2 className="text-xl font-semibold text-white">관리자 메뉴</h2>
+            <AppButton variant="quiet"
               onClick={onClose}
-              className="p-2 bg-white/10 hover:bg-white/20 rounded-full transition-colors"
+              aria-label="관리자 메뉴 닫기"
+              className="app-icon-button"
             >
               <X className="w-5 h-5 text-white" />
-            </button>
+            </AppButton>
           </div>
           
           {/* Admin Profile */}
@@ -80,7 +82,8 @@ export default function AdminSidebar({ isOpen, onClose, onNavigate, onLogout, us
             <button
               key={item.id}
               onClick={() => handleNavigate(item.id)}
-              className="w-full flex items-center gap-3 p-3 text-white hover:bg-white/10 rounded-xl transition-colors group"
+              aria-current={currentScreen === item.id ? 'page' : undefined}
+              className="app-menu-item group"
             >
               <div className="p-2 bg-white/10 rounded-lg group-hover:bg-white/20 transition-colors">
                 <item.icon className="w-5 h-5" />
@@ -141,7 +144,6 @@ export default function AdminSidebar({ isOpen, onClose, onNavigate, onLogout, us
 
         {/* Footer */}
         <div className="p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-center text-white/50 text-xs">
-          Oshikuji Kuji Admin {APP_DISPLAY_VERSION}
           <SidebarServiceInfo />
         </div>
       </motion.div>
