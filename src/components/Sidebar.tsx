@@ -1,12 +1,11 @@
 import { motion, AnimatePresence } from './motion';
 import { X, User, ShoppingBag, Heart, Settings, LogOut, History, MessageCircle, Users, Gift, ChevronDown, ChevronUp, Bell, MessageSquare } from './icons';
 import { useState } from 'react';
+import { APP_COPYRIGHT_YEAR, APP_DISPLAY_VERSION } from '../constants/appInfo';
 import { SidebarServiceInfo } from './PolicyContent';
-import AppButton from './AppButton';
 
 type SidebarProps = {
   isOpen: boolean;
-  currentScreen?: string;
   onClose: () => void;
   user: { name: string; email: string; type: 'social' | 'business'; points?: number; profileImageUrl?: string } | null;
   onLogout: () => void;
@@ -14,7 +13,7 @@ type SidebarProps = {
   onNavigate: (screen: 'profile' | 'purchase' | 'winning' | 'wishlist' | 'settings' | 'support' | 'community' | 'events' | 'notice') => void;
 };
 
-export default function Sidebar({ isOpen, currentScreen, onClose, user, onLogout, onLogin, onNavigate }: SidebarProps) {
+export default function Sidebar({ isOpen, onClose, user, onLogout, onLogin, onNavigate }: SidebarProps) {
   const [isCommunityOpen, setIsCommunityOpen] = useState(false);
 
   const handleMenuClick = (screen: 'profile' | 'purchase' | 'winning' | 'wishlist' | 'settings' | 'support' | 'community' | 'events' | 'notice') => {
@@ -62,14 +61,13 @@ export default function Sidebar({ isOpen, currentScreen, onClose, user, onLogout
             {/* Header */}
             <div className="p-5 pt-[max(1.25rem,env(safe-area-inset-top))] pr-[max(1.25rem,env(safe-area-inset-right))] border-b border-white/20">
               <div className="flex items-center justify-between mb-6">
-                <h2 className="text-xl font-semibold text-white">메뉴</h2>
-                <AppButton variant="quiet"
+                <h2 className="text-white text-2xl">메뉴</h2>
+                <button
                   onClick={onClose}
-                  aria-label="메뉴 닫기"
-                  className="app-icon-button"
+                  className="p-2 bg-white/10 rounded-full hover:bg-white/20 transition-colors"
                 >
                   <X className="w-5 h-5 text-white" />
-                </AppButton>
+                </button>
               </div>
 
               {/* User Info */}
@@ -87,9 +85,9 @@ export default function Sidebar({ isOpen, currentScreen, onClose, user, onLogout
                         <User className="w-6 h-6 text-white" />
                       </div>
                     )}
-                    <div className="min-w-0 flex-1">
+                    <div className="flex-1">
                       <div className="text-white">{user.name}</div>
-                      <div className="truncate text-purple-300 text-sm">{user.email}</div>
+                      <div className="text-purple-300 text-sm">{user.email}</div>
                       {user.type === 'business' && (
                         <div className="inline-block mt-1 px-2 py-0.5 bg-yellow-400/20 border border-yellow-400/50 rounded text-yellow-300 text-xs">
                           사업자
@@ -113,9 +111,9 @@ export default function Sidebar({ isOpen, currentScreen, onClose, user, onLogout
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   onClick={onLogin}
-                  className="app-button app-button--primary w-full"
+                  className="w-full py-4 bg-gradient-to-r from-amber-400 to-amber-500 text-slate-900 rounded-xl hover:from-amber-300 hover:to-amber-400 transition-all shadow-lg"
                 >
-                  로그인
+                  <div className="text-center text-lg">로그인</div>
                 </motion.button>
               ) : (
                 menuItems.map((item, index) => {
@@ -128,13 +126,16 @@ export default function Sidebar({ isOpen, currentScreen, onClose, user, onLogout
                       transition={{ delay: index * 0.05 }}
                       onClick={() => handleMenuClick(item.screen)}
                       disabled={isDisabled}
-                      aria-current={currentScreen === item.screen ? 'page' : undefined}
-                      className="app-menu-item group"
+                      className={`w-full flex items-center gap-4 px-4 py-3 rounded-xl transition-colors text-white group ${
+                        isDisabled 
+                          ? 'opacity-40 cursor-not-allowed' 
+                          : 'hover:bg-white/10'
+                      }`}
                     >
                       <item.icon className={`w-5 h-5 text-purple-300 transition-colors ${
                         !isDisabled && 'group-hover:text-amber-400'
                       }`} />
-                      <span>{item.label}</span>
+                      <span className="text-lg">{item.label}</span>
                       {isDisabled && <span className="ml-auto text-xs text-white/50">로그인 필요</span>}
                     </motion.button>
                   );
@@ -149,11 +150,10 @@ export default function Sidebar({ isOpen, currentScreen, onClose, user, onLogout
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: menuItems.length * 0.05 }}
                 onClick={handleCommunityToggle}
-                aria-expanded={isCommunityOpen}
-                className="app-menu-item group mb-2"
+                className="w-full flex items-center gap-4 px-4 py-3 rounded-xl transition-colors text-white group mb-2 hover:bg-white/10"
               >
                 <Users className="w-5 h-5 text-purple-300 transition-colors group-hover:text-amber-400" />
-                <span>커뮤니티</span>
+                <span className="text-lg">커뮤니티</span>
                 {isCommunityOpen ? <ChevronUp className="ml-auto w-5 h-5" /> : <ChevronDown className="ml-auto w-5 h-5" />}
               </motion.button>
               {isCommunityOpen && (
@@ -163,8 +163,7 @@ export default function Sidebar({ isOpen, currentScreen, onClose, user, onLogout
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: (menuItems.length + 1) * 0.05 }}
                     onClick={() => handleMenuClick('notice')}
-                    aria-current={currentScreen === 'notice' ? 'page' : undefined}
-                    className="app-menu-item group mb-2"
+                    className="w-full flex items-center gap-4 px-4 py-3 rounded-xl transition-colors text-white group mb-2 hover:bg-white/10"
                   >
                     <Bell className="w-4 h-4 text-purple-300 transition-colors group-hover:text-amber-400" />
                     <span>공지사항</span>
@@ -174,8 +173,7 @@ export default function Sidebar({ isOpen, currentScreen, onClose, user, onLogout
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: (menuItems.length + 2) * 0.05 }}
                     onClick={() => handleMenuClick('community')}
-                    aria-current={currentScreen === 'community' ? 'page' : undefined}
-                    className="app-menu-item group mb-2"
+                    className="w-full flex items-center gap-4 px-4 py-3 rounded-xl transition-colors text-white group mb-2 hover:bg-white/10"
                   >
                     <MessageSquare className="w-4 h-4 text-purple-300 transition-colors group-hover:text-amber-400" />
                     <span>자유게시판</span>
@@ -186,8 +184,7 @@ export default function Sidebar({ isOpen, currentScreen, onClose, user, onLogout
                       animate={{ opacity: 1, x: 0 }}
                       transition={{ delay: (menuItems.length + 3) * 0.05 }}
                       onClick={() => handleMenuClick('support')}
-                      aria-current={currentScreen === 'support' ? 'page' : undefined}
-                      className="app-menu-item group"
+                      className="w-full flex items-center gap-4 px-4 py-3 rounded-xl transition-colors text-white group hover:bg-white/10"
                     >
                       <MessageCircle className="w-4 h-4 text-purple-300 transition-colors group-hover:text-amber-400" />
                       <span>1:1 문의</span>
@@ -214,7 +211,9 @@ export default function Sidebar({ isOpen, currentScreen, onClose, user, onLogout
 
             {/* Footer */}
             <div className="p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-center text-purple-300 text-sm">
+              <p>오시쿠지 App {APP_DISPLAY_VERSION}</p>
               <SidebarServiceInfo />
+              <p className="mt-2 text-xs opacity-70">© {APP_COPYRIGHT_YEAR} All rights reserved</p>
             </div>
           </motion.div>
         </>

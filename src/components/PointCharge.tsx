@@ -1,8 +1,7 @@
 import { motion, AnimatePresence } from './motion';
 import { ChevronLeft, CreditCard, Check, Sparkles } from './icons';
 import { useState, useEffect } from 'react';
-import { isPaymentConfigured, requestPortOnePayment, PAYMENT_CHANNELS, type PaymentChannelId } from '../utils/portonePay';
-import PaymentChannelPicker from './PaymentChannelPicker';
+import { isPaymentConfigured, requestPortOnePayment } from '../utils/portonePay';
 import { preparePointCharge, fetchPointHistory, type PointHistory } from '../api/points';
 import { readPaymentRecovery } from '../utils/paymentRecovery';
 
@@ -28,7 +27,6 @@ export default function PointCharge({ currentPoints, onBack }: PointChargeProps)
   const [customAmount, setCustomAmount] = useState('');
   const [isCustom, setIsCustom] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
-  const [paymentChannel, setPaymentChannel] = useState<PaymentChannelId>(PAYMENT_CHANNELS[0]?.id ?? 'kpn');
   const [activeTab, setActiveTab] = useState<'charge' | 'history'>('charge');
   const [pointHistory, setPointHistory] = useState<PointHistory[]>([]);
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
@@ -99,7 +97,7 @@ export default function PointCharge({ currentPoints, onBack }: PointChargeProps)
         ? `포인트 ${prepareRes.amount.toLocaleString()}P 충전 (+${prepareRes.bonusPoints.toLocaleString()}P)`
         : `포인트 ${prepareRes.amount.toLocaleString()}P 충전`;
 
-      await requestPortOnePayment({ kind: 'points', orderId: prepareRes.orderId, amount: prepareRes.amount, goodsName: orderName, channelId: paymentChannel });
+      await requestPortOnePayment({ kind: 'points', orderId: prepareRes.orderId, amount: prepareRes.amount, goodsName: orderName });
     } catch (error: any) {
       console.error('충전 결제 오류:', error);
       if (error?.code !== 'USER_CANCEL') alert(error?.response?.data?.message || error?.message || '충전 결제 준비 중 오류가 발생했습니다.');
@@ -391,9 +389,8 @@ export default function PointCharge({ currentPoints, onBack }: PointChargeProps)
 
       {/* Bottom CTA - Charge Tab Only */}
       {activeTab === 'charge' && (
-        <div className="fixed bottom-0 left-0 right-0 px-6 pt-6 pb-[calc(var(--app-safe-bottom)+2rem)] z-40 bg-gradient-to-t from-purple-900 via-purple-900/95 to-transparent pointer-events-none">
+        <div className="fixed bottom-0 left-0 right-0 px-6 pt-6 pb-[calc(env(safe-area-inset-bottom)+2rem)] z-40 bg-gradient-to-t from-purple-900 via-purple-900/95 to-transparent pointer-events-none">
           <div className="pointer-events-auto max-w-lg mx-auto">
-            <PaymentChannelPicker value={paymentChannel} onChange={setPaymentChannel} disabled={isProcessing} />
             <motion.button
               whileHover={{ scale: finalAmount >= 1000 && !isProcessing ? 1.02 : 1 }}
               whileTap={{ scale: finalAmount >= 1000 && !isProcessing ? 0.98 : 1 }}

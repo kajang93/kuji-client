@@ -177,7 +177,7 @@ export default function BoardWrite({ postId, user, onBack, onSuccess }: BoardWri
         </button>
       </div>
 
-      <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-6 space-y-6 pb-[calc(1.5rem+var(--app-safe-bottom))]">
+      <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-6 space-y-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
         {/* Category Selector */}
         <div>
           <label className="block text-xs font-bold text-slate-500 mb-3 uppercase tracking-wider">카테고리 선택</label>

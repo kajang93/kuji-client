@@ -2,28 +2,7 @@
 @import 'tailwindcss' source(none);
 @import 'tw-animate-css';
 @import './styles/globals.css';
-@import './styles/appUi.css';
 @source './**/*.{js,ts,jsx,tsx}';
-
-/* 실제 표시 영역보다 긴 소식·금액만 일정한 속도로 흐르게 합니다. */
-.overflow-marquee { min-width: 0; max-width: 100%; overflow: hidden; }
-.overflow-marquee-track { display: flex; align-items: center; width: max-content; }
-.overflow-marquee-copy { flex: none; white-space: nowrap; }
-.overflow-marquee[data-moving="true"] .overflow-marquee-copy { padding-right: 32px; }
-.overflow-marquee[data-moving="true"] .overflow-marquee-track {
-  animation: kuji-text-flow var(--marquee-duration) linear infinite;
-}
-.overflow-marquee:hover .overflow-marquee-track,
-.overflow-marquee[data-paused="true"] .overflow-marquee-track { animation-play-state: paused; }
-.overflow-marquee:focus { overflow-x: auto; outline: 2px solid #93c5fd; outline-offset: 2px; }
-.overflow-marquee:focus .overflow-marquee-track { animation: none; }
-.overflow-marquee:focus .overflow-marquee-duplicate { display: none; }
-@keyframes kuji-text-flow { to { transform: translateX(calc(-1 * var(--marquee-distance))); } }
-@media (prefers-reduced-motion: reduce) {
-  .overflow-marquee { overflow-x: auto; }
-  .overflow-marquee[data-moving="true"] .overflow-marquee-track { animation: none; }
-  .overflow-marquee-duplicate { display: none; }
-}
 
 /* ===== 밝은 코발트 테마 =====
    기존 컴포넌트의 어두운 색 클래스(slate/gray/indigo/black)를 한 곳에서 밝은 코발트 계열로 다시 매핑합니다.
@@ -72,7 +51,6 @@
 @layer base {
   html, body {
     height: 100%;
-    min-height: 0;
     /* 문서 자체는 스크롤되지 않게 고정하고, 화면 내부 컨테이너만 스크롤합니다. */
     overflow: hidden;
     overscroll-behavior: none;
@@ -99,10 +77,7 @@
   #root {
     width: 100%;
     max-width: 480px; /* 스마트폰 최대 너비 제한 */
-    /* body가 position:fixed; inset:0 이므로 100%가 실제 화면 크기다.
-       100dvh는 iOS 홈 화면 앱에서 상태바 높이만큼 짧게 계산돼 하단에 빈 띠가 생긴다. */
     height: 100%;
-    min-height: 0;
     box-sizing: border-box; /* safe-area padding 을 높이에 포함해 화면 밖으로 넘치지 않게 함 */
     overflow: hidden;
     margin: 0 auto;

@@ -488,7 +488,7 @@ export default function BoardDetail({ postId, user, onBack, onEdit }: BoardDetai
       </div>
 
       {/* Comment Input Sticky Bottom (fixed: 스크롤 위치와 무관하게 항상 화면 하단에 고정) */}
-      <div className="fixed bottom-0 left-0 right-0 p-4 pb-[max(1rem,var(--app-safe-bottom))] bg-slate-900/90 backdrop-blur-lg border-t border-white/10 z-20">
+      <div className="fixed bottom-0 left-0 right-0 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] bg-slate-900/90 backdrop-blur-lg border-t border-white/10 z-20">
         {user ? (
           <form onSubmit={handleCommentSubmit} className="flex gap-2">
             <input

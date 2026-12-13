@@ -18,8 +18,7 @@ const pendingKey = (kind: PaymentKind) => kind === "kuji" ? "kuji_pending_paymen
 const isPositiveInteger = (value: unknown): value is number => Number.isSafeInteger(value) && Number(value) > 0;
 const validOrder = (kind: PaymentKind, orderId: unknown): orderId is string =>
   typeof orderId === "string" && /^[A-Za-z0-9_-]{6,64}$/.test(orderId) &&
-  // 예전 주문번호는 KUJI-·CHARGE-, 한국결제네트웍스 규칙 이후는 하이픈 없는 KUJI·CHARGE로 시작한다.
-  orderId.startsWith(kind === "kuji" ? "KUJI" : "CHARGE");
+  orderId.startsWith(kind === "kuji" ? "KUJI-" : "CHARGE-");
 
 export function readPaymentRecovery(storage: PaymentStorage = sessionStorage): PendingPaymentRecovery | null {
   try {
