@@ -7,6 +7,8 @@
   --app-text: #f8fafc;
   --app-text-secondary: #cbd9f1;
   --app-border: rgb(255 255 255 / 14%);
+  /* 아이폰 홈 화면 앱의 하단 안전 영역(34px)을 그대로 쓰면 하단 바가 떠 보여 홈바 표시줄만 피하도록 줄여 쓴다 */
+  --app-safe-bottom: max(0px, calc(env(safe-area-inset-bottom) - 14px));
 }
 .app-button {
   display: inline-flex;
@@ -39,7 +41,7 @@
 .app-toolbar { position: relative; z-index: 30; display: flex; align-items: center; justify-content: flex-end; flex-shrink: 0; height: var(--app-toolbar-height); padding: 0 4px; background: #183a7d; border-bottom: 1px solid var(--app-border); }
 .app-page-header { position: sticky; top: 0; z-index: 20; display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; align-items: center; gap: 8px; min-height: 64px; padding: 8px 12px; border-bottom: 1px solid var(--app-border); background: #1d4391f5; backdrop-filter: blur(12px); }
 .app-page-header h1 { min-width: 0; font-size: 18px; font-weight: 700; line-height: 26px; text-align: center; word-break: keep-all; color: var(--app-text); }
-.app-page-content { padding: 24px var(--app-gutter) max(32px, env(safe-area-inset-bottom)); }
+.app-page-content { padding: 24px var(--app-gutter) max(32px, var(--app-safe-bottom)); }
 .app-page-title { font-size: 24px; font-weight: 750; line-height: 1.4; letter-spacing: -0.025em; word-break: keep-all; }
 .app-body-copy { font-size: 14px; line-height: 1.65; word-break: keep-all; color: var(--app-text-secondary); }
 .app-menu-item { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 12px; border: 1px solid transparent; border-radius: 12px; color: var(--app-text-secondary); font-size: 15px; line-height: 24px; text-align: left; transition: background-color 160ms, border-color 160ms; }
@@ -60,7 +62,7 @@
 .home-description { margin: 16px 0 20px; font-size: 14px; line-height: 24px; color: #dbeafe; }
 .home-description small { display: block; margin-top: 4px; font-size: 12px; line-height: 20px; color: var(--app-text-secondary); }
 .home-partner-link { display: inline-flex; min-height: 48px; align-items: center; justify-content: center; margin-top: 8px; padding: 0 12px; color: var(--app-text-secondary); font-size: 12px; text-decoration: underline; text-underline-offset: 4px; }
-.home-footer { position: relative; z-index: 20; padding: 0 var(--app-gutter) max(8px, env(safe-area-inset-bottom)); }
+.home-footer { position: relative; z-index: 20; padding: 0 var(--app-gutter) max(8px, var(--app-safe-bottom)); }
 .home-banner-controls { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; margin-top: 8px; }
 .home-banner-dot { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 12px; }
 .home-banner-dot span { width: 6px; height: 6px; border-radius: 6px; background: #ffffff55; }

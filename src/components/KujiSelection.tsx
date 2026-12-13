@@ -403,7 +403,7 @@ export default function KujiSelection({ boardId, purchaseCount, pointsToUse, pri
       </div>
 
       {/* Fixed Confirm Button */}
-      <div className="pointer-events-none fixed bottom-0 left-0 right-0 z-40 bg-gradient-to-t from-slate-950 via-slate-950/95 to-transparent px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] pt-8 sm:px-6">
+      <div className="pointer-events-none fixed bottom-0 left-0 right-0 z-40 bg-gradient-to-t from-slate-950 via-slate-950/95 to-transparent px-4 pb-[calc(var(--app-safe-bottom)+1rem)] pt-8 sm:px-6">
         <div className="pointer-events-auto mx-auto max-w-xl">
           {finalPrice > 0 && (
             <PaymentChannelPicker value={paymentChannel} onChange={setPaymentChannel} disabled={isProcessing} />

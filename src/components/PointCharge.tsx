@@ -391,7 +391,7 @@ export default function PointCharge({ currentPoints, onBack }: PointChargeProps)
 
       {/* Bottom CTA - Charge Tab Only */}
       {activeTab === 'charge' && (
-        <div className="fixed bottom-0 left-0 right-0 px-6 pt-6 pb-[calc(env(safe-area-inset-bottom)+2rem)] z-40 bg-gradient-to-t from-purple-900 via-purple-900/95 to-transparent pointer-events-none">
+        <div className="fixed bottom-0 left-0 right-0 px-6 pt-6 pb-[calc(var(--app-safe-bottom)+2rem)] z-40 bg-gradient-to-t from-purple-900 via-purple-900/95 to-transparent pointer-events-none">
           <div className="pointer-events-auto max-w-lg mx-auto">
             <PaymentChannelPicker value={paymentChannel} onChange={setPaymentChannel} disabled={isProcessing} />
             <motion.button
